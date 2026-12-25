@@ -151,6 +151,10 @@
       min-width: 0;
       font-size: 15px;
     }
+    .data-table tr:not(:has(.actions)) td:first-child {
+      flex-basis: 100%;
+      padding-right: 12px;
+    }
     .data-table td.actions {
       order: 2;
       width: 44px;

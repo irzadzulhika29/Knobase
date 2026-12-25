@@ -151,8 +151,14 @@ function KeyTable({ keys, onRevoke }: { keys: KeyRow[]; onRevoke: (key: KeyRow) 
               </span>
             </td>
             <td className="whitespace-nowrap">{key.kind === "pk" ? "Publik" : "Rahasia"}</td>
-            <td className="whitespace-nowrap">{formatDate(key.createdAt)}</td>
-            <td>{key.lastUsedAt ? formatDateTime(key.lastUsedAt) : "Belum pernah dipakai"}</td>
+            <td className="whitespace-nowrap">
+              <span className="md:hidden">Dibuat </span>
+              {formatDate(key.createdAt)}
+            </td>
+            <td>
+              {key.lastUsedAt && <span className="md:hidden">Terakhir dipakai </span>}
+              {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : "Belum pernah dipakai"}
+            </td>
             <td className="actions">
               <IconButton icon={Trash2} label={`Cabut key ${key.name}`} onClick={() => onRevoke(key)} className="inline-grid" />
             </td>

@@ -6,7 +6,7 @@ import { h, icon, renderMarkdown } from "./dom.ts";
 import { styles } from "./styles.ts";
 
 const ICONS = {
-  chat: ["M21 12a8 8 0 0 1-8 8H4l1.7-3.4A8 8 0 1 1 21 12z", "M9 10.5h7M9 14h4"],
+  chat: ["M7.9 20A9 9 0 1 0 4 16.1L2 22z", "M8.5 10.5h7M8.5 14h4"],
   close: ["M6 6l12 12M18 6L6 18"],
   restart: ["M4 12a8 8 0 1 0 2.6-5.9L4 8.5", "M4 4v4.5h4.5"],
   send: ["M21 3L10 14M21 3l-7 18-4-7-7-4z"],
@@ -81,7 +81,7 @@ export class KnobaseChatElement extends HTMLElement {
     this.style.setProperty("--accent", config.accentColor);
     this.style.setProperty("--on-accent", readableOn(config.accentColor));
 
-    const launcher = h("button", { class: "launcher", type: "button", "aria-expanded": "false" }, icon(...ICONS.chat));
+    const launcher = h("button", { class: "launcher", type: "button", "aria-expanded": "false" });
     const restart = h("button", { type: "button", "aria-label": "Mulai percakapan baru" }, icon(...ICONS.restart));
     const close = h("button", { type: "button", "aria-label": "Tutup chat" }, icon(...ICONS.close));
     const log = h("div", { class: "log", role: "log", "aria-live": "polite", tabindex: "0", "aria-label": "Isi percakapan" });
@@ -206,6 +206,7 @@ export class KnobaseChatElement extends HTMLElement {
     function show() {
       launcher.setAttribute("aria-expanded", "true");
       launcher.setAttribute("aria-label", "Tutup chat");
+      launcher.replaceChildren(icon(...ICONS.close));
       const full = matchMedia(FULL_SCREEN).matches;
       // Layar penuh memakai dialog modal: fokus dan pembaca layar tertahan di dalamnya.
       if (full) dialog.showModal();
@@ -220,6 +221,7 @@ export class KnobaseChatElement extends HTMLElement {
     function labelClosed() {
       launcher.setAttribute("aria-expanded", "false");
       launcher.setAttribute("aria-label", `Buka chat dengan ${config.botName}`);
+      launcher.replaceChildren(icon(...ICONS.chat));
     }
 
     launcher.addEventListener("click", () => (dialog.open ? hide() : show()));
