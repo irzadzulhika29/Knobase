@@ -1,0 +1,206 @@
+import { randomUUID } from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import { findModel } from "../ai/catalog.ts";
+import type { Ai, ChatModel, ChatTurn } from "../ai/types.ts";
+import type { Db } from "../db/client.ts";
+import {
+  conversation,
+  type ConversationChannel,
+  message,
+  type MessageSource,
+  usageEvent,
+} from "../db/schema/index.ts";
+import { isUuid, UserError } from "../errors.ts";
+import { getPersona, type Persona } from "../personas.ts";
+import { getProject } from "../projects.ts";
+import { refundCredits, reserveCredits } from "../quota.ts";
+import { retrieve } from "../rag/retrieve.ts";
+import { AnswerFilter } from "./answer-filter.ts";
+import { buildPrompt, NO_ANSWER, REWRITE_PROMPT } from "./prompt.ts";
+
+export const MAX_MESSAGE_CHARS = 2000;
+const HISTORY_MESSAGES = 8;
+const TIMEOUT_MS = 60_000;
+
+export type ChatErrorCode =
+  | "invalid_message"
+  | "not_found"
+  | "quota_exceeded"
+  | "model_unavailable"
+  | "provider_error";
+export type ChatEvent =
+  | { type: "delta"; text: string }
+  | { type: "sources"; sources: MessageSource[] }
+  | { type: "done"; conversationId: string; answered: boolean }
+  | { type: "error"; code: ChatErrorCode; message: string };
+
+export type ChatDeps = { db: Db; ai: Ai; monthlyCredits: number };
+export type ChatInput = {
+  workspaceId: string;
+  projectId: string;
+  channel: ConversationChannel;
+  message: string;
+  conversationId?: string;
+  signal?: AbortSignal;
+};
+
+const fail = (code: ChatErrorCode, text: string): ChatEvent => ({ type: "error", code, message: text });
+
+export const fallbackText = (p: Pick<Persona, "fallbackMessage" | "contact">) =>
+  p.contact ? `${p.fallbackMessage}\n\n${p.contact}` : p.fallbackMessage;
+
+async function loadHistory(db: Db, input: ChatInput): Promise<ChatTurn[] | null> {
+  if (!input.conversationId) return [];
+  if (!isUuid(input.conversationId)) return null;
+  const [found] = await db
+    .select({ id: conversation.id })
+    .from(conversation)
+    .where(
+      and(
+        eq(conversation.id, input.conversationId),
+        eq(conversation.workspaceId, input.workspaceId),
+        eq(conversation.projectId, input.projectId),
+        eq(conversation.channel, input.channel),
+      ),
+    );
+  if (!found) return null;
+  const rows = await db
+    .select({ role: message.role, content: message.content })
+    .from(message)
+    .where(eq(message.conversationId, found.id))
+    .orderBy(desc(message.createdAt))
+    .limit(HISTORY_MESSAGES);
+  // Nomor kutipan lama merujuk ke sumber yang sudah berbeda.
+  return rows.reverse().map((r) => ({ role: r.role, content: r.content.replace(/\s*\[\d{1,2}\]/g, "") }));
+}
+
+/** Pertanyaan lanjutan seperti "kalau ke Papua?" perlu dilengkapi dulu sebelum dicari. */
+async function standaloneQuestion(model: ChatModel, history: ChatTurn[], question: string, signal: AbortSignal) {
+  if (history.length === 0) return { query: question, inputTokens: 0, outputTokens: 0 };
+  let query = "";
+  let [inputTokens, outputTokens] = [0, 0];
+  try {
+    const messages: ChatTurn[] = [...history, { role: "user", content: question }];
+    for await (const part of model.stream({ system: REWRITE_PROMPT, messages, signal })) {
+      if (part.type === "text") query += part.text;
+      else ({ inputTokens, outputTokens } = part);
+    }
+  } catch (error) {
+    signal.throwIfAborted();
+    console.error("[chat] penulisan ulang pertanyaan gagal:", error);
+  }
+  query = query.trim();
+  if (!query || query.includes(NO_ANSWER) || query.length > MAX_MESSAGE_CHARS) {
+    const previous = history.findLast((t) => t.role === "user")?.content ?? "";
+    query = `${previous}\n${question}`;
+  }
+  return { query, inputTokens, outputTokens };
+}
+
+export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInput): AsyncGenerator<ChatEvent> {
+  const { workspaceId, projectId } = input;
+  const question = input.message.trim();
+  if (!question) return yield fail("invalid_message", "Pesan tidak boleh kosong.");
+  if (question.length > MAX_MESSAGE_CHARS) {
+    return yield fail("invalid_message", `Pesan maksimal ${MAX_MESSAGE_CHARS.toLocaleString("id-ID")} karakter.`);
+  }
+
+  const [project, persona, history] = await Promise.all([
+    getProject(db, workspaceId, projectId),
+    getPersona(db, workspaceId, projectId),
+    loadHistory(db, input),
+  ]);
+  if (!project || !persona) return yield fail("not_found", "Chatbot tidak ditemukan.");
+  if (!history) return yield fail("not_found", "Percakapan tidak ditemukan. Mulai percakapan baru.");
+
+  let model: ChatModel;
+  try {
+    model = ai.chat(project.chatModel);
+  } catch (error) {
+    if (error instanceof UserError) return yield fail("model_unavailable", error.message);
+    throw error;
+  }
+  const credits = findModel(project.chatModel)!.credits;
+
+  const startedAt = new Date();
+  if (!(await reserveCredits(db, workspaceId, credits, { limit: monthlyCredits, now: startedAt }))) {
+    return yield fail("quota_exceeded", "Chatbot ini sedang tidak bisa menjawab karena kuota bulan ini sudah habis.");
+  }
+
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
+  // Kredit dikembalikan kecuali jawabannya selesai, atau pengguna sendiri yang memutus setelah jawaban mengalir.
+  let keepCredits = false;
+  try {
+    const rewritten = await standaloneQuestion(model, history, question, signal);
+    const chunks = await retrieve({ db, ai }, { workspaceId, projectId, query: rewritten.query });
+
+    const filter = new AnswerFilter(chunks.length, { showCitations: persona.showSources });
+    const usage = { inputTokens: rewritten.inputTokens, outputTokens: rewritten.outputTokens };
+    let answer = "";
+    const emit = (text: string): ChatEvent[] => {
+      // Spasi di awal jawaban tidak berguna dan membuat gelembung chat tampak kosong.
+      const visible = answer ? text : text.trimStart();
+      if (!visible) return [];
+      answer += visible;
+      return [{ type: "delta", text: visible }];
+    };
+
+    const messages: ChatTurn[] = [...history, { role: "user", content: question }];
+    for await (const part of model.stream({ system: buildPrompt({ persona, chunks }), messages, signal })) {
+      if (part.type === "text") {
+        for (const event of emit(filter.push(part.text))) {
+          keepCredits = true;
+          yield event;
+        }
+      } else {
+        usage.inputTokens += part.inputTokens;
+        usage.outputTokens += part.outputTokens;
+      }
+    }
+    yield* emit(filter.end());
+    const answered = !filter.noAnswer && answer !== "";
+    if (!answered) yield* emit(`${answer ? "\n\n" : ""}${fallbackText(persona)}`);
+
+    const sources = [...filter.cited]
+      .sort((a, b) => a - b)
+      .map((n): MessageSource => {
+        const { documentName, heading, page } = chunks[n - 1]!;
+        return { n, documentName, heading, page };
+      });
+
+    const conversationId = input.conversationId ?? randomUUID();
+    const finishedAt = new Date();
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(conversation)
+        .values({ id: conversationId, workspaceId, projectId, channel: input.channel, lastMessageAt: finishedAt })
+        .onConflictDoUpdate({ target: conversation.id, set: { lastMessageAt: finishedAt } });
+      await tx.insert(message).values([
+        { workspaceId, conversationId, role: "user", content: question, createdAt: startedAt },
+        {
+          workspaceId,
+          conversationId,
+          role: "assistant",
+          content: answer,
+          sources,
+          answered,
+          model: project.chatModel,
+          createdAt: finishedAt,
+        },
+      ]);
+      await tx.insert(usageEvent).values({ workspaceId, projectId, model: project.chatModel, credits, ...usage });
+    });
+    keepCredits = true;
+
+    if (persona.showSources && sources.length) yield { type: "sources", sources };
+    yield { type: "done", conversationId, answered };
+  } catch (error) {
+    if (input.signal?.aborted) return;
+    keepCredits = false;
+    console.error("[chat] gagal menjawab:", error);
+    yield fail("provider_error", "Maaf, jawaban gagal dibuat. Coba kirim lagi sebentar lagi.");
+  } finally {
+    if (!keepCredits) await refundCredits(db, workspaceId, credits, startedAt);
+  }
+}

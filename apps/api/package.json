@@ -1,0 +1,16 @@
+{
+  "name": "@knobase/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=../../.env src/server.ts",
+    "worker": "node --watch --env-file=../../.env src/worker.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@knobase/core": "*",
+    "hono": "^5.0.5"
+  }
+}

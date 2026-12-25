@@ -1,0 +1,37 @@
+{
+  "name": "knobase",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.ts",
+    "db:up": "docker compose up -d --wait db",
+    "db:generate": "npm run generate -w @knobase/core",
+    "db:migrate": "node --env-file=.env packages/core/src/db/migrate-cli.ts",
+    "dev": "concurrently -k -n web,api,worker -c cyan,magenta,yellow \"npm run dev -w @knobase/web\" \"npm run dev -w @knobase/api\" \"npm run worker -w @knobase/api\"",
+    "build": "npm run build -w @knobase/widget && npm run build -w @knobase/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^10.1.0",
+    "drizzle-kit": "^0.31.11",
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@knobase/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "next typegen && tsc -p ."
+  },
+  "dependencies": {
+    "@knobase/core": "*",
+    "better-auth": "^1.7.32",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

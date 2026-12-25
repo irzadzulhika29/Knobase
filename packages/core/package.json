@@ -1,0 +1,26 @@
+{
+  "name": "@knobase/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/openai": "^4.0.144",
+    "ai": "^7.1.20",
+    "better-auth": "^1.7.32",
+    "drizzle-orm": "^0.45.4",
+    "mammoth": "^1.13.1",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.43.0",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  }
+}
