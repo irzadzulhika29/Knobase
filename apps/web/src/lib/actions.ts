@@ -67,10 +67,19 @@ export async function retryDocumentAction(projectId: string, documentId: string)
   });
 }
 
-export async function savePersonaAction(projectId: string, input: PersonaInput): Promise<Result> {
+/** `modelId` diisi hanya bila modelnya diganti, supaya persona tetap bisa disimpan saat model lama sedang tidak aktif. */
+export async function savePersonaAction(projectId: string, input: PersonaInput, modelId?: string): Promise<Result> {
   const { workspaceId } = await requireWorkspace();
+  const { db, env } = services();
   return attempt(async () => {
-    if (!(await updatePersona(services().db, workspaceId, projectId, input))) throw gone();
+    const model = modelId === undefined ? undefined : findModel(modelId);
+    if (modelId !== undefined && (!model || !isAvailable(env, model))) {
+      throw new UserError("model_unavailable", "Model ini belum aktif di server.");
+    }
+    await db.transaction(async (tx) => {
+      if (!(await updatePersona(tx, workspaceId, projectId, input))) throw gone();
+      if (model && !(await updateProject(tx, workspaceId, projectId, { chatModel: model.id }))) throw gone();
+    });
     return undefined;
   });
 }
@@ -79,17 +88,6 @@ export async function saveAnswerOptionsAction(projectId: string, change: Partial
   const { workspaceId } = await requireWorkspace();
   return attempt(async () => {
     if (!(await updateAnswerOptions(services().db, workspaceId, projectId, change))) throw gone();
-    return undefined;
-  });
-}
-
-export async function saveModelAction(projectId: string, modelId: string): Promise<Result> {
-  const { workspaceId } = await requireWorkspace();
-  const { db, env } = services();
-  return attempt(async () => {
-    const model = findModel(modelId);
-    if (!model || !isAvailable(env, model)) throw new UserError("model_unavailable", "Model ini belum aktif di server.");
-    if (!(await updateProject(db, workspaceId, projectId, { chatModel: model.id }))) throw gone();
     return undefined;
   });
 }

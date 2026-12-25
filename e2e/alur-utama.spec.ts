@@ -67,11 +67,21 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
 
   await test.step("persona berlaku di playground", async () => {
     await page.goto(`${project}/persona`);
+    await page.getByRole("button", { name: "Model AI: Claude Haiku 5.5" }).click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Model lain" }).click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: /^Qwen3\.8 Flash/ }).click();
+    const picker = page.getByRole("button", { name: "Model AI: Qwen3.8 Flash" });
+    await expect(picker).toBeVisible();
+    await expect(page.getByText("Ada perubahan yang belum disimpan")).toBeVisible();
     await page.getByLabel("Nama bot").fill("Sari");
     await page.getByLabel("Kalimat saat tidak tahu").fill("Waduh, Sari belum tahu soal itu.");
     await page.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByText("Semua perubahan tersimpan")).toBeVisible();
     await expectAccessible(page);
+    await page.reload();
+    await expect(picker).toBeVisible();
 
     await page.goto(`${project}/playground`);
     const input = page.getByLabel("Tulis pertanyaan");
@@ -86,19 +96,18 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(page.getByText("2 / 500").filter({ visible: true })).toBeVisible();
     await expectAccessible(page);
 
-    await page.getByRole("button", { name: "Model AI: Claude Haiku 5.5" }).click();
-    await expectAccessible(page);
-    await page.getByRole("button", { name: "Model lain" }).click();
-    await expectAccessible(page);
-    await page.getByRole("button", { name: /^Qwen3\.8 Flash/ }).click();
-    const picker = page.getByRole("button", { name: "Model AI: Qwen3.8 Flash" });
-    await expect(picker).toBeVisible();
-    await expect(page.getByText("Berlaku di semua channel")).toBeHidden();
-    await page.waitForLoadState("networkidle");
-    await page.reload();
+    // Model di playground hanya percobaan: dikirim bersama pesan, tidak mengganti yang tersimpan.
     await picker.click();
-    await expect(page.getByRole("button", { name: /^Qwen3\.8 Flash/ })).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Claude Haiku 5\.5/ }).click();
+    await expect(page.getByText("Kamu sedang mencoba Claude Haiku 5.5. Pelanggan tetap dijawab Qwen3.8 Flash")).toBeVisible();
+    await expectAccessible(page);
+    const sent = page.waitForRequest((request) => request.url().endsWith("/playground") && request.method() === "POST");
+    await input.fill("Boleh bawa kucing ke kedai?");
+    await input.press("Enter");
+    expect((await sent).postDataJSON()).toMatchObject({ modelId: "claude-haiku-5-5" });
+    await expect(page.getByText("3 / 500").filter({ visible: true })).toBeVisible();
+    await page.reload();
+    await expect(picker).toBeVisible();
 
     await page.getByRole("button", { name: "Atur hasil jawaban" }).click();
     const toggle = page.getByRole("switch", { name: "Tampilkan sumber jawaban" });
@@ -110,7 +119,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await input.fill("Boleh bawa kucing ke kedai?");
     await input.press("Enter");
     await expect(log).toContainText("teras");
-    await expect(page.getByText("3 / 500").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("4 / 500").filter({ visible: true })).toBeVisible();
     await expect(log.getByRole("list", { name: "Sumber jawaban" })).toHaveCount(0);
     await page.getByRole("button", { name: "Atur hasil jawaban" }).click();
     await expect(toggle).not.toBeChecked();
@@ -189,7 +198,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     const main = page.getByRole("main");
     await expect(main.getByRole("link", { name: /Boleh bawa kucing ke kedai\?.*Website/ })).toBeVisible();
     await expect(main.getByRole("link", { name: /faq\.md.*siap/ })).toBeVisible();
-    await expect(main.getByRole("row").last()).toHaveText(/\S+34$/);
+    await expect(main.getByRole("row").last()).toHaveText(/\S+35$/);
     await expectAccessible(page);
 
     const search = page.getByLabel("Cari project");

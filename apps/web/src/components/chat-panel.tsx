@@ -12,12 +12,12 @@ import { Notice } from "./notice";
 import { Sources } from "./sources";
 
 type Turn = { role: "user" | "assistant"; text: string; sources?: MessageSource[]; answered?: boolean };
-type Props = { projectId: string; botName: string; greeting: string; suggestions: string[]; note?: ReactNode; tools?: ReactNode; className?: string };
+type Props = { projectId: string; botName: string; greeting: string; suggestions: string[]; modelId?: string; note?: ReactNode; tools?: ReactNode; className?: string };
 
 /** Lebar baca percakapan; panelnya sendiri boleh selebar halaman. */
 const column = "mx-auto w-full max-w-[860px]";
 
-export function ChatPanel({ projectId, botName, greeting, suggestions, note, tools, className = "" }: Props) {
+export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, note, tools, className = "" }: Props) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [conversationId, setConversationId] = useState<string>();
@@ -68,7 +68,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, too
       const response = await fetch(`/api/projects/${projectId}/playground`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, conversationId }),
+        body: JSON.stringify({ message, conversationId, modelId }),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {

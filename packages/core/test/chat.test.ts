@@ -253,4 +253,14 @@ describe("mesin chat", () => {
     await s.send("Halo");
     expect(await s.used()).toBe(20);
   });
+
+  test("model percobaan tidak mengubah model yang tersimpan", async () => {
+    const s = await setup(fakeChatModel, 30);
+    await s.send("Halo", { modelId: "claude-sonnet-5-6" });
+    expect(await s.used()).toBe(20);
+    await s.send("Halo");
+    expect(await s.used()).toBe(21);
+    expect((await s.send("Halo", { modelId: "tidak-ada" })).last).toMatchObject({ type: "error", code: "model_unavailable" });
+    expect(await s.used()).toBe(21);
+  });
 });

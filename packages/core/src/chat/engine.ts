@@ -42,6 +42,8 @@ export type ChatInput = {
   channel: ConversationChannel;
   message: string;
   conversationId?: string;
+  /** Hanya untuk mencoba di playground. Channel lain selalu memakai model yang tersimpan di project. */
+  modelId?: string;
   signal?: AbortSignal;
 };
 
@@ -114,14 +116,17 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
   if (!project || !persona) return yield fail("not_found", "Chatbot tidak ditemukan.");
   if (!history) return yield fail("not_found", "Percakapan tidak ditemukan. Mulai percakapan baru.");
 
+  const modelId = input.modelId ?? project.chatModel;
+  const entry = findModel(modelId);
+  if (!entry) return yield fail("model_unavailable", "Model AI ini tidak tersedia.");
+  const { credits } = entry;
   let model: ChatModel;
   try {
-    model = ai.chat(project.chatModel);
+    model = ai.chat(modelId);
   } catch (error) {
     if (error instanceof UserError) return yield fail("model_unavailable", error.message);
     throw error;
   }
-  const credits = findModel(project.chatModel)!.credits;
 
   const startedAt = new Date();
   if (!(await reserveCredits(db, workspaceId, credits, { limit: monthlyCredits, now: startedAt }))) {
@@ -149,9 +154,9 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
       const shared = { workspaceId, conversationId };
       await tx.insert(message).values([
         { ...shared, role: "user", content: question, createdAt: startedAt },
-        { ...shared, role: "assistant", content: answer, sources, answered, model: project!.chatModel, createdAt: finishedAt },
+        { ...shared, role: "assistant", content: answer, sources, answered, model: modelId, createdAt: finishedAt },
       ]);
-      await tx.insert(usageEvent).values({ workspaceId, projectId, model: project!.chatModel, credits, ...usage });
+      await tx.insert(usageEvent).values({ workspaceId, projectId, model: modelId, credits, ...usage });
     });
     recorded = true;
   }

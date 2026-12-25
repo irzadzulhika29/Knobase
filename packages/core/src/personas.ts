@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "./db/client.ts";
+import type { Db, Tx } from "./db/client.ts";
 import { persona } from "./db/schema/index.ts";
 import { isUuid, UserError } from "./errors.ts";
 
@@ -40,13 +40,13 @@ export async function getPersona(db: Db, workspaceId: string, projectId: string)
   return row ?? null;
 }
 
-export const updatePersona = (db: Db, workspaceId: string, projectId: string, input: PersonaInput) =>
+export const updatePersona = (db: Db | Tx, workspaceId: string, projectId: string, input: PersonaInput) =>
   save(db, workspaceId, projectId, personaInput, input);
 
 export const updateAnswerOptions = (db: Db, workspaceId: string, projectId: string, input: Partial<AnswerOptions>) =>
   save(db, workspaceId, projectId, answerOptions.partial(), input);
 
-async function save(db: Db, workspaceId: string, projectId: string, schema: z.ZodType<Partial<PersonaInput>>, input: unknown) {
+async function save(db: Db | Tx, workspaceId: string, projectId: string, schema: z.ZodType<Partial<PersonaInput>>, input: unknown) {
   if (!isUuid(projectId)) return null;
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new UserError("invalid_persona", parsed.error.issues[0]!.message);

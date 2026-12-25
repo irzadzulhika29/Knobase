@@ -4,7 +4,7 @@ import { z } from "zod";
 import { apiError, bodyTooLarge, withWorkspace } from "@/lib/api";
 import { services } from "@/lib/server";
 
-const body = z.object({ message: z.string().max(20_000), conversationId: z.string().optional() });
+const body = z.object({ message: z.string().max(20_000), conversationId: z.string().optional(), modelId: z.string().max(80).optional() });
 
 export async function POST(request: Request, { params }: RouteContext<"/api/projects/[projectId]/playground">) {
   return withWorkspace(async ({ workspaceId }) => {

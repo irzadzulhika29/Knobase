@@ -1,5 +1,5 @@
 import { and, count, desc, eq, getTableColumns } from "drizzle-orm";
-import type { Db } from "./db/client.ts";
+import type { Db, Tx } from "./db/client.ts";
 import { document, persona, project } from "./db/schema/index.ts";
 import type { CleanupQueue } from "./documents.ts";
 import { isUuid, UserError } from "./errors.ts";
@@ -52,7 +52,7 @@ export async function getProject(db: Db, workspaceId: string, projectId: string)
   return row ?? null;
 }
 
-export async function updateProject(db: Db, workspaceId: string, projectId: string, patch: ProjectPatch) {
+export async function updateProject(db: Db | Tx, workspaceId: string, projectId: string, patch: ProjectPatch) {
   if (!isUuid(projectId)) return null;
   const { name, chatModel, accentColor } = patch;
   if (accentColor !== undefined && !/^#[0-9a-f]{6}$/i.test(accentColor)) {

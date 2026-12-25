@@ -144,7 +144,8 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 - **Halaman depan (`/`):** statis, tanpa testimoni atau angka pelanggan karena memang belum ada. WhatsApp dan Instagram ditulis "Segera hadir". Gambar dashboardnya foto aplikasi dengan data contoh.
 - **Ilustrasi:** objek 2.5D bergaya clay dengan palet yang sama, dibuat lewat Codex dan disimpan sebagai WebP transparan di samping halaman yang memakainya. Semuanya hiasan, jadi `alt` kosong.
 - **Masuk dan daftar:** kartu dua sisi, form di kiri dan ilustrasi di kanan, setinggi layar sehingga tidak perlu digulir. Bubble chat di ilustrasi muncul satu per satu, lalu diam; tanpa animasi bila pengguna memilih gerak dikurangi. Tidak ada tombol masuk lewat Google atau Facebook karena belum didukung.
-- **Playground:** ruang chat selebar halaman dengan isi di tengah. Model dan hasil jawaban (sumber, panjang, gaya, bahasa) diatur dari tombol di dalam kotak ketik.
+- **Playground:** ruang chat selebar halaman dengan isi di tengah. Hasil jawaban (sumber, panjang, gaya, bahasa) diatur dari tombol di dalam kotak ketik dan langsung tersimpan. Model yang dipilih di sini hanya untuk mencoba: tidak disimpan, dan layar menyebut model mana yang dipakai pelanggan.
+- **Model AI:** diatur di Persona dan disimpan di `project.chat_model` bersama tombol Simpan. Widget dan API selalu membaca nilai itu; permintaan dari luar tidak bisa memilih model sendiri.
 - **Menggulir:** header dan sidebar tetap di tempat, dan isi halaman menghilang di garis bawah header. Scrollbar tipis tanpa jalur.
 - **Layar kecil:** ilustrasi masuk disembunyikan, sidebar menjadi laci, dan tabel menjadi daftar kartu.
 - Semua nilai disimpan sebagai token Tailwind di satu tempat. Warna widget dipilih pemilik project.

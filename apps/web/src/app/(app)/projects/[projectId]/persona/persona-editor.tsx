@@ -6,6 +6,7 @@ import { AnswerFields } from "@/components/answer-fields";
 import { ChatPanel } from "@/components/chat-panel";
 import { controlClass, TextArea, TextField } from "@/components/field";
 import { Plus, Save, X } from "@/components/icons";
+import { type ModelOption, ModelPicker } from "@/components/model-picker";
 import { Notice } from "@/components/notice";
 import { Card } from "@/components/card";
 import { PageHeader, SheetBody } from "@/components/sheet";
@@ -13,12 +14,15 @@ import { savePersonaAction } from "@/lib/actions";
 
 const MAX_SUGGESTIONS = 4;
 
-export function PersonaEditor({ projectId, saved, note }: { projectId: string; saved: PersonaInput; note: ReactNode }) {
+type Props = { projectId: string; saved: PersonaInput; savedModel: string; models: ModelOption[]; note: ReactNode };
+
+export function PersonaEditor({ projectId, saved, savedModel, models, note }: Props) {
   const [form, setForm] = useState(saved);
+  const [modelId, setModelId] = useState(savedModel);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const cleaned = { ...form, suggestions: form.suggestions.map((s) => s.trim()).filter(Boolean) };
-  const dirty = JSON.stringify(cleaned) !== JSON.stringify(saved);
+  const dirty = modelId !== savedModel || JSON.stringify(cleaned) !== JSON.stringify(saved);
   const set = <K extends keyof PersonaInput>(key: K, value: PersonaInput[K]) => setForm((old) => ({ ...old, [key]: value }));
 
   useEffect(() => {
@@ -32,7 +36,7 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
     event.preventDefault();
     setError(undefined);
     start(async () => {
-      const result = await savePersonaAction(projectId, cleaned);
+      const result = await savePersonaAction(projectId, cleaned, modelId === savedModel ? undefined : modelId);
       if (!result.ok) return setError(result.message);
       setForm(cleaned);
     });
@@ -63,6 +67,17 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
                 placeholder="Contoh: Kamu staf layanan pelanggan Kopi Sinar Pagi. Sapa pelanggan dengan Kak. Bila ditanya rekomendasi, tanyakan dulu alat seduhnya."
                 hint="Tulis seperti memberi arahan ke karyawan baru."
               />
+              <div>
+                <p className="mb-1.5 text-sm font-medium">Model AI</p>
+                <ModelPicker
+                  look="field"
+                  models={models}
+                  value={modelId}
+                  onChange={setModelId}
+                  note="Dipakai di semua channel setelah kamu klik Simpan"
+                />
+                <p className="mt-1.5 text-[13px] text-muted">{models.find((model) => model.id === modelId)?.description}</p>
+              </div>
               <fieldset className="rounded-2xl p-5 ring-1 ring-line ring-inset">
                 <legend className="sr-only">Hasil jawaban</legend>
                 <h2 aria-hidden="true" className="mb-4 font-display text-lg font-bold">

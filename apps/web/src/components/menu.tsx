@@ -29,9 +29,12 @@ export function Popover({ label, trigger, children, align = "end", side = "botto
     if (event.newState !== "open" || !button.current) return;
     const { style, scrollHeight } = event.currentTarget;
     const box = button.current.getBoundingClientRect();
-    const actualWidth = Math.min(width, window.innerWidth - EDGE * 2);
+    // Tanpa scrollbar, supaya panel tidak terpotong di layar sempit.
+    const viewport = document.documentElement.clientWidth;
+    const actualWidth = Math.min(width, viewport - EDGE * 2);
+    style.width = `${actualWidth}px`;
     const left = align === "end" ? box.right - actualWidth : box.left;
-    style.left = `${Math.max(EDGE, Math.min(left, window.innerWidth - actualWidth - EDGE))}px`;
+    style.left = `${Math.max(EDGE, Math.min(left, viewport - actualWidth - EDGE))}px`;
     // Tinggi isi baru diketahui setelah tampil (event `toggle`); saat itu sisinya dipastikan.
     const room = { top: box.top - GAP - EDGE, bottom: window.innerHeight - box.bottom - GAP - EDGE };
     const other = side === "top" ? "bottom" : "top";

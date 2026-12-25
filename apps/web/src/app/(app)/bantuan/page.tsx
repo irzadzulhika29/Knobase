@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Bantuan" };
 const STEPS = [
   ["Buat project", "Satu project adalah satu chatbot dengan satu endpoint."],
   ["Unggah file", "PDF, DOCX, TXT, atau MD, maksimal 20 MB per file. Tunggu sampai statusnya Siap."],
-  ["Atur persona", "Tentukan nama, peran, gaya bahasa, dan kalimat saat bot tidak tahu."],
+  ["Atur persona", "Tentukan nama, peran, model AI, gaya bahasa, dan kalimat saat bot tidak tahu."],
   ["Coba di Playground", "Tanyakan hal yang biasa ditanyakan pelanggan, termasuk yang tidak ada di file."],
   ["Pasang di website", "Buka API & Pemasangan, daftarkan domainmu, lalu tempel satu baris kode. Punya aplikasi sendiri? Pilih Ngoding sendiri."],
 ];
