@@ -14,6 +14,8 @@
     "db:up": "docker compose up -d --wait db",
     "db:generate": "npm run generate -w @knobase/core",
     "db:migrate": "node --env-file=.env packages/core/src/db/migrate-cli.ts",
+    "pinecone:setup": "node --env-file=.env scripts/pinecone-setup.ts",
+    "supabase:setup": "node --env-file=.env scripts/supabase-setup.ts",
     "dev": "concurrently -k -n web,api,worker -c cyan,magenta,yellow \"npm run dev -w @knobase/web\" \"npm run dev -w @knobase/api\" \"npm run worker -w @knobase/api\"",
     "build": "npm run build -w @knobase/widget && npm run build -w @knobase/web",
     "typecheck": "npm run typecheck --workspaces --if-present",

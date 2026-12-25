@@ -14,7 +14,7 @@ Tujuan proyek: **portfolio dulu, tetapi fondasinya siap jadi bisnis**. Folder `D
 
 | Topik | Keputusan |
 |---|---|
-| Stack | TypeScript penuh: Next.js, API dan worker Node terpisah, Postgres + pgvector |
+| Stack | TypeScript penuh: Next.js, API dan worker Node terpisah, Supabase Postgres dan Storage, Pinecone |
 | Koneksi WA/IG | Pelanggan menempel kredensial app Meta miliknya, webhook diarahkan ke kita |
 | Model AI | Bisa ganti provider. Kita yang bayar, pelanggan memilih model per project, kuota berbobot |
 | Persona | Pemilik mengatur peran, gaya jawaban, dan perilaku bot dari dashboard |
@@ -25,7 +25,7 @@ Tujuan proyek: **portfolio dulu, tetapi fondasinya siap jadi bisnis**. Folder `D
 - **Persona melekat ke project**, bukan workspace, karena 1 project = 1 chatbot. Satu workspace bisa punya bot CS dan bot HR yang berbeda.
 - **Bot hanya menjawab dari file.** Kalimat "tidak tahu" dan kontaknya bebas diatur, tetapi menjawab dari pengetahuan umum tidak disediakan di v1. Alasannya: risiko mengarang info bisnis, dan Meta melarang AI sebagai fungsi utama di WhatsApp ([pasal 4.7](https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform)).
 - **Model default: Claude Haiku 5.5**, 1 kredit per balasan. Sonnet 5.6 = 20 kredit, sesuai rasio biayanya. Satu model OpenAI dan satu Gemini ikut di katalog; ID dan harganya diambil dari dokumentasi resmi saat dikerjakan.
-- **Embedding dikunci di level platform**: `voyage-4` (multibahasa, $0,06 per 1 juta token, 200 juta token pertama gratis). Model chat boleh diganti kapan saja, tetapi mengganti embedding berarti memproses ulang semua file.
+- **Embedding dikunci di level platform**: `BAAI/bge-m3` lewat Cloudflare Workers AI (multibahasa, 1024 dimensi, $0,012 per 1 juta token). Model chat boleh diganti kapan saja, tetapi mengganti embedding berarti memproses ulang semua file.
 - **npm workspaces**, karena pnpm belum terpasang di komputermu.
 
 **Tidak masuk v1:** pembayaran, inbox balas manual, crawl URL, OCR PDF hasil scan, undangan anggota tim (skemanya disiapkan), tombol "Hubungkan" sekali klik, plugin WordPress (script tag sudah bisa dipakai di sana).
@@ -37,7 +37,7 @@ Website  ── widget (pk_) ──┐
 Server   ── REST (sk_) ────┤→ apps/api ──→ mesin chat ──→ provider AI
 WhatsApp ─┐                │      │              │
 Instagram ┴─ webhook Meta ─┘      ↓              ↓
-                               pg-boss  →   Postgres + pgvector
+                               pg-boss  →   Supabase + Pinecone
 apps/web (dashboard) ─────────────┴→ worker: proses file, balas WA/IG
 ```
 
@@ -57,7 +57,7 @@ evals/           dokumen contoh dan set pertanyaan bahasa Indonesia
 
 ### Data inti
 
-`project`, `persona` (1:1), `document`, `chunk` (teks, `vector(1024)`, `tsvector`, `embedding_model`), `api_key`, `channel` (kredensial terenkripsi), `conversation`, `message` (kutipan, `answered`, `external_message_id` unik per channel), `usage_event`. Semua tabel milik tenant menyimpan `workspace_id`.
+`project`, `persona` (1:1), `document` (`indexed_with` mencatat tempat vektor dan model embedding), `chunk` (hanya mode simulasi dan tes; aslinya di Pinecone, satu namespace per project), `api_key`, `channel` (kredensial terenkripsi), `conversation`, `message` (kutipan, `answered`, `external_message_id` unik per channel), `usage_event`. Semua tabel milik tenant menyimpan `workspace_id`.
 
 ### Proses file
 
@@ -67,7 +67,7 @@ Unggah (PDF, DOCX, TXT, MD; maks. 20 MB) → job → ekstrak teks (`unpdf`, `mam
 
 1. Cek key, origin, rate limit, lalu pesan kredit secara atomik (dikembalikan kalau gagal).
 2. Kalau ada riwayat, tulis ulang pertanyaan agar berdiri sendiri.
-3. Cari lewat vektor dan full-text, gabungkan (RRF), urutkan ulang dengan `rerank-3-lite`, ambil 6 teratas. Pencarian vektor dibuat eksak per project; indeks HNSW baru ditambah kalau data menuntut.
+3. Cari lewat vektor dan full-text dalam satu permintaan Pinecone (RRF), cocokkan ke tabel `document`, urutkan ulang dengan `bge-reranker-v2-m3` bila `RERANK=on`, ambil 6 teratas.
 4. Susun prompt: aturan platform → persona → potongan bernomor → riwayat → pertanyaan. Isi file diperlakukan sebagai data, bukan instruksi.
 5. Model mengutip dengan `[n]`; server memvalidasi nomornya. Cara ini berlaku sama di semua provider.
 6. Kalau jawabannya tidak ada, model mengirim penanda khusus. Server menggantinya dengan kalimat "tidak tahu" milik persona dan mencatat pertanyaannya.
@@ -108,7 +108,8 @@ import { KnobaseChat } from "@knobase/widget/react";
 - Akses data hanya lewat repository yang wajib menerima `workspaceId`, dibuktikan dengan tes lintas tenant.
 - Token Meta dienkripsi AES-256-GCM dan tidak pernah dikirim balik ke browser.
 - Widget memakai Shadow DOM dan tidak merender HTML mentah dari model.
-- Menghapus file ikut menghapus potongan dan embedding-nya.
+- Menghapus file atau project ikut menghapus potongan, embedding, dan file aslinya lewat job yang dicoba ulang.
+- Semua tabel memakai RLS tanpa policy, jadi Data API publik Supabase tidak bisa membacanya.
 
 ## Tampilan dashboard
 
@@ -173,7 +174,7 @@ Langkah pertama setelah disetujui:
 ## Yang dibutuhkan darimu
 
 - **Sebelum fase 1:** nyalakan Docker Desktop (saat dicek belum berjalan).
-- **Fase 2–3:** isi sendiri API key Voyage dan Anthropic di `.env`. Sebelum ada key, semuanya jalan dengan provider palsu, tetapi mutu jawaban belum bisa dinilai.
+- **Fase 2–3:** isi sendiri API key Pinecone, Cloudflare, Supabase, dan Anthropic di `.env`. Sebelum ada key, semuanya jalan dengan provider palsu, tetapi mutu jawaban belum bisa dinilai.
 - **Fase 5–6:** app Meta, nomor uji, akun Instagram profesional, dan tunnel HTTPS seperti `cloudflared`.
 
 ## Verifikasi

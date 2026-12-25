@@ -3,7 +3,8 @@
  *   npm run eval -- --retrieval      hanya pencarian
  *   npm run eval                     pencarian + jawaban semua model yang tersedia
  *   npm run eval -- --model <id>     satu model saja
- * Memakai database terpisah "knobase_eval", jadi data pengembangan tidak tersentuh.
+ *   npm run eval -- --rerank         bandingkan juga dengan pengurutan ulang (memakai jatah bulanan Pinecone)
+ * Memakai database lokal "knobase_eval" dan namespace Pinecone sementara, jadi data pengembangan tidak tersentuh.
  */
 import { randomUUID } from "node:crypto";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
@@ -12,6 +13,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { chatIsSimulated, isAvailable, MODEL_CATALOG, searchIsSimulated } from "../packages/core/src/ai/catalog.ts";
 import { createAi } from "../packages/core/src/ai/index.ts";
+import { keepOrder, pineconeReranker } from "../packages/core/src/ai/live.ts";
 import { chat } from "../packages/core/src/chat/engine.ts";
 import { createDb } from "../packages/core/src/db/client.ts";
 import { recreateLocalDatabase } from "../packages/core/src/db/local.ts";
@@ -26,7 +28,7 @@ import { createVectors } from "../packages/core/src/vectors/index.ts";
 
 type Question = { q: string; find?: string; expect?: string[] };
 
-const { values: args } = parseArgs({ options: { retrieval: { type: "boolean" }, model: { type: "string" } } });
+const { values: args } = parseArgs({ options: { retrieval: { type: "boolean" }, model: { type: "string" }, rerank: { type: "boolean" } } });
 const env = loadEnv();
 const ai = createAi(env);
 const here = import.meta.dirname;
@@ -35,11 +37,13 @@ const { db, pool } = createDb(await recreateLocalDatabase("knobase_eval"));
 const vectors = createVectors(env, db);
 const folder = await mkdtemp(join(tmpdir(), "knobase-eval-"));
 let failed = false;
+let scope: { workspaceId: string; projectId: string } | undefined;
 try {
   const store = createDiskStore(folder);
   const workspaceId = randomUUID();
   await db.insert(organization).values({ id: workspaceId, name: "Evaluasi", slug: workspaceId, createdAt: new Date() });
   const { id: projectId } = await createProject(db, workspaceId, { name: "Kopi Sinar Pagi" });
+  scope = { workspaceId, projectId };
   const queue = { enqueue: (id: string) => ingestDocument({ db, ai, store, vectors }, id) };
   for (const name of await readdir(join(here, "docs"))) {
     await uploadDocument({ db, store, queue }, workspaceId, projectId, { name, bytes: await readFile(join(here, "docs", name)) });
@@ -53,17 +57,32 @@ try {
   const unanswerable = questions.filter((q) => !q.find);
   console.log(`${documents.length} file, ${documents.reduce((n, d) => n + d.chunkCount, 0)} potongan, ${questions.length} pertanyaan`);
 
-  const missed: string[] = [];
-  for (const { q, find } of answerable) {
-    const chunks = await retrieve({ db, ai, vectors }, { workspaceId, projectId, query: q });
-    if (!chunks.some((c) => c.text.includes(find!))) missed.push(q);
+  const simulated = searchIsSimulated(env);
+  const rerankers = simulated
+    ? [{ label: "SIMULASI", reranker: ai.reranker }]
+    : [
+        { label: ai.embedder.model, reranker: keepOrder },
+        ...(args.rerank ? [{ label: `${ai.embedder.model} + pengurutan ulang`, reranker: pineconeReranker({ apiKey: env.PINECONE_API_KEY! }) }] : []),
+      ];
+  const rates: number[] = [];
+  for (const { label, reranker } of rerankers) {
+    const missed: string[] = [];
+    const times: number[] = [];
+    for (const { q, find } of answerable) {
+      const startedAt = performance.now();
+      const chunks = await retrieve({ db, ai: { ...ai, reranker }, vectors }, { workspaceId, projectId, query: q });
+      times.push(performance.now() - startedAt);
+      if (!chunks.some((c) => c.text.includes(find!))) missed.push(q);
+    }
+    const hits = answerable.length - missed.length;
+    rates.push(hits / answerable.length);
+    times.sort((a, b) => a - b);
+    const at = (share: number) => Math.round(times[Math.floor((times.length - 1) * share)]!);
+    console.log(`\nPencarian (${label}): hit@6 ${hits}/${answerable.length} = ${Math.round((100 * hits) / answerable.length)}%, target 90%, median ${at(0.5)} ms, p95 ${at(0.95)} ms`);
+    for (const q of missed) console.log(`  meleset: ${q}`);
   }
-  const hits = answerable.length - missed.length;
-  const rate = hits / answerable.length;
-  console.log(`\nPencarian (${searchIsSimulated(env) ? "SIMULASI" : ai.embedder.model}): hit@6 ${hits}/${answerable.length} = ${Math.round(rate * 100)}%, target 90%`);
-  for (const q of missed) console.log(`  meleset: ${q}`);
   // Mode simulasi hanya mencocokkan kata, jadi angkanya tidak dipakai untuk menilai lulus atau tidak.
-  if (!searchIsSimulated(env) && rate < 0.9) failed = true;
+  if (!simulated && Math.max(...rates) < 0.9) failed = true;
 
   const models = args.retrieval ? [] : MODEL_CATALOG.filter((m) => isAvailable(env, m) && (!args.model || m.id === args.model));
   for (const model of chatIsSimulated(env) ? models.slice(0, 1) : models) {
@@ -95,6 +114,7 @@ try {
     if (!chatIsSimulated(env) && refused < unanswerable.length - 1) failed = true;
   }
 } finally {
+  if (scope) await vectors.deleteProject(scope);
   await pool.end();
   await rm(folder, { recursive: true, force: true });
 }

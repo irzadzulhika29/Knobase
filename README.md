@@ -19,13 +19,30 @@ npm run dev                            # web 3001, API 4000, worker
 
 Buka http://localhost:3001 dan buat akun.
 
-Tanpa API key, semuanya berjalan dalam **mode simulasi**: pencarian mencocokkan kata dan jawaban disalin dari file. Cukup untuk mencoba alurnya, bukan untuk menilai mutu jawaban. Untuk AI sungguhan, isi `.env`, lalu jalankan ulang `npm run dev`:
+Tanpa API key, semuanya berjalan dalam **mode simulasi**: pencarian mencocokkan kata dan jawaban disalin dari file. Cukup untuk mencoba alurnya, bukan untuk menilai mutu jawaban.
 
-| Variabel | Untuk |
-|---|---|
-| `VOYAGE_API_KEY` | Pencarian. File yang sudah diunggah diproses ulang otomatis saat worker menyala. |
-| `ANTHROPIC_API_KEY` | Claude Haiku 5.5 (bawaan) dan Claude Sonnet 5.6 |
-| `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` | Opsional, membuka model lain di Playground |
+## Memakai layanan sungguhan
+
+| Data | Tempat | Variabel di `.env` |
+|---|---|---|
+| Potongan teks dan vektornya | Pinecone, satu namespace per project | `PINECONE_API_KEY` |
+| Pembuatan vektor (BAAI/bge-m3) | Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
+| Akun, project, dan riwayat chat | Supabase Postgres, Session pooler port 5432 | `DATABASE_URL` |
+| File asli | Supabase Storage, bucket privat | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
+| Jawaban | Claude, OpenAI, atau Gemini | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
+
+Isi `.env`, lalu jalankan sekali:
+
+```sh
+npm run setup                          # menambahkan variabel yang belum ada di .env
+npm run pinecone:setup                 # membuat index; jangan membuatnya lewat form di konsol
+npm run supabase:setup                 # membuat bucket privat
+npm run db:migrate                     # membuat tabel di DATABASE_URL
+```
+
+File yang sudah diunggah diproses ulang otomatis saat tempat vektornya berganti, tetapi data tidak ikut pindah bila `DATABASE_URL` diganti.
+
+Batas paket gratis yang perlu diingat: Pinecone 100 project (namespace) dan 500 pengurutan ulang per bulan, Supabase 500 MB database, 1 GB file, 15 koneksi, dan dijeda bila sepi sekitar seminggu.
 
 ## Mencoba widget di website lain
 
@@ -48,7 +65,7 @@ Keputusan desain ada di [docs/superpowers/specs](docs/superpowers/specs/2026-12-
 ## Memeriksa
 
 ```sh
-npm test               # unit dan integrasi, butuh Postgres menyala
+npm test               # unit dan integrasi, butuh Postgres di Docker (LOCAL_DATABASE_URL)
 npm run test:e2e       # alur lengkap di Microsoft Edge, dengan database terpisah
 npm run eval           # ketepatan pencarian dan jawaban
 npm run typecheck

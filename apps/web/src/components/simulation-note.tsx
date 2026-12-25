@@ -11,7 +11,7 @@ export function SimulationNote({ env, className }: { env: Env; className?: strin
       <strong className="font-semibold">Mode simulasi.</strong>{" "}
       {chat
         ? "Bot hanya menyalin kalimat dari file yang katanya cocok, dan persona belum berpengaruh. Isi API key di .env untuk memakai AI sungguhan."
-        : "Pencarian baru mencocokkan kata. Isi VOYAGE_API_KEY di .env supaya bot memahami maksud pertanyaan."}
+        : "Pencarian baru mencocokkan kata. Isi key Pinecone dan Cloudflare di .env supaya bot memahami maksud pertanyaan."}
     </Notice>
   );
 }

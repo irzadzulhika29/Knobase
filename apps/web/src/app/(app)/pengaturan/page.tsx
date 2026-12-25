@@ -30,7 +30,11 @@ export default async function SettingsPage() {
           <dl className="mt-4 space-y-3 text-[15px]">
             <div>
               <dt className="text-sm text-muted">Pencarian file</dt>
-              <dd>{searchIsSimulated(env) ? "Mode simulasi (mencocokkan kata)" : "Voyage AI"}</dd>
+              <dd>{searchIsSimulated(env) ? "Mode simulasi (mencocokkan kata)" : `bge-m3 dan Pinecone${env.RERANK === "on" ? ", dengan pengurutan ulang" : ""}`}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Penyimpanan file</dt>
+              <dd>{env.SUPABASE_URL ? "Supabase Storage" : "Folder di server ini"}</dd>
             </div>
             <div>
               <dt className="text-sm text-muted">Model jawaban</dt>
