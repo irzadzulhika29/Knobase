@@ -56,7 +56,7 @@ export const providerKey = (env: Env, provider: Provider) => env[KEY[provider]];
 /** Tanpa satu pun key chat, semua model dijalankan sebagai simulasi agar alurnya tetap bisa dicoba. */
 export const chatIsSimulated = (env: Env) =>
   env.AI_MODE === "fake" || (Object.keys(KEY) as Provider[]).every((p) => !providerKey(env, p));
-export const searchIsSimulated = (env: Env) => env.AI_MODE === "fake" || !env.VOYAGE_API_KEY;
+export const searchIsSimulated = (env: Env) => env.AI_MODE === "fake" || !env.PINECONE_API_KEY;
 
 export const isAvailable = (env: Env, model: CatalogModel) =>
   chatIsSimulated(env) || Boolean(providerKey(env, model.provider));

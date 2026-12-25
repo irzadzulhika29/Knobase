@@ -3,56 +3,66 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { type LanguageModel, streamText } from "ai";
 import { EMBEDDING_DIM } from "../db/schema/app.ts";
+import { requestJson } from "../http.ts";
+import { PINECONE_API, pineconeHeaders, type PineconeOptions } from "../vectors/pinecone.ts";
 import { type CatalogModel, type Provider } from "./catalog.ts";
 import type { ChatModel, Embedder, Reranker } from "./types.ts";
 
-const SEARCH_TIMEOUT_MS = 30_000;
+/** Endpoint yang kompatibel dengan OpenAI di Cloudflare Workers AI. */
+export const cloudflareAiUrl = (accountId: string) => `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1`;
 
-async function voyage<T>(baseUrl: string, apiKey: string, path: string, body: object, attempt = 0): Promise<T> {
-  const res = await fetch(`${baseUrl}/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
-  });
-  if ((res.status === 429 || res.status >= 500) && attempt < 3) {
-    await res.body?.cancel();
-    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
-    return voyage(baseUrl, apiKey, path, body, attempt + 1);
-  }
-  if (!res.ok) throw new Error(`Voyage ${path} gagal (${res.status}): ${(await res.text()).slice(0, 300)}`);
-  return (await res.json()) as T;
-}
+type EmbedderOptions = { baseUrl: string; apiToken: string; retryDelayMs?: number };
 
-export function voyageEmbedder(baseUrl: string, apiKey: string): Embedder {
-  const model = "voyage-4";
+export function bgeEmbedder({ baseUrl, apiToken, retryDelayMs }: EmbedderOptions): Embedder {
   return {
-    model,
-    async embed(texts, kind) {
-      const { data } = await voyage<{ data: { index: number; embedding: number[] }[] }>(baseUrl, apiKey, "embeddings", {
-        input: texts,
-        model,
-        input_type: kind,
-        output_dimension: EMBEDDING_DIM,
+    model: "bge-m3",
+    // bge-m3 tidak membedakan dokumen dan pertanyaan.
+    async embed(texts) {
+      const { data } = await requestJson<{ data: { index: number; embedding: number[] }[] }>({
+        label: "Cloudflare (embedding)",
+        url: `${baseUrl}/embeddings`,
+        headers: { authorization: `Bearer ${apiToken}` },
+        body: { model: "@cf/baai/bge-m3", input: texts },
+        retryDelayMs,
       });
-      return data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+      const vectors = data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+      if (vectors.length !== texts.length || vectors.some((v) => v.length !== EMBEDDING_DIM)) {
+        throw new Error(`Balasan embedding tidak sesuai: butuh ${texts.length} vektor ${EMBEDDING_DIM} dimensi.`);
+      }
+      return vectors;
     },
   };
 }
 
-export function voyageReranker(baseUrl: string, apiKey: string): Reranker {
+type RerankerOptions = Pick<PineconeOptions, "apiKey" | "apiUrl" | "retryDelayMs">;
+
+export function pineconeReranker({ apiKey, apiUrl = PINECONE_API, retryDelayMs }: RerankerOptions): Reranker {
   return {
-    async rerank(query, documents, topK) {
-      const { data } = await voyage<{ data: { index: number; relevance_score: number }[] }>(baseUrl, apiKey, "rerank", {
-        query,
-        documents,
-        model: "rerank-3-lite",
-        top_k: topK,
+    async rerank(query, texts, topK) {
+      const { data } = await requestJson<{ data: { index: number; score: number }[] }>({
+        label: "Pinecone (rerank)",
+        url: `${apiUrl}/rerank`,
+        headers: pineconeHeaders(apiKey),
+        body: {
+          model: "bge-reranker-v2-m3",
+          query,
+          documents: texts.map((text) => ({ text })),
+          top_n: Math.min(topK, texts.length),
+          return_documents: false,
+          parameters: { truncate: "END" },
+        },
+        retryRateLimit: false,
+        retryDelayMs,
       });
-      return data.sort((a, b) => b.relevance_score - a.relevance_score).map((d) => d.index);
+      return data.sort((a, b) => b.score - a.score).map((d) => d.index);
     },
   };
 }
+
+/** Memakai urutan gabungan dari pencarian apa adanya. */
+export const keepOrder: Reranker = {
+  rerank: async (_query, texts, topK) => [...texts.keys()].slice(0, topK),
+};
 
 const languageModel: Record<Provider, (apiKey: string, id: string) => LanguageModel> = {
   anthropic: (apiKey, id) => createAnthropic({ apiKey })(id),

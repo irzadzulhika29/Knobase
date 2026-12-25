@@ -16,8 +16,14 @@ const schema = z.object({
   ANTHROPIC_API_KEY: optional,
   OPENAI_API_KEY: optional,
   GOOGLE_GENERATIVE_AI_API_KEY: optional,
-  VOYAGE_API_KEY: optional,
-  VOYAGE_BASE_URL: z.url().default("https://ai.mongodb.com/v1"),
+  PINECONE_API_KEY: optional,
+  PINECONE_INDEX: z.string().default("knobase"),
+  CLOUDFLARE_ACCOUNT_ID: optional,
+  CLOUDFLARE_API_TOKEN: optional,
+  /** Pengurutan ulang di Pinecone. Paket gratisnya hanya 500 pertanyaan per bulan. */
+  RERANK: z.enum(["on", "off"]).default("off"),
+  SUPABASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
+  SUPABASE_SECRET_KEY: optional,
   MONTHLY_CREDITS: z.coerce.number().int().positive().default(500),
   /** Percayai X-Forwarded-For. Nyalakan hanya di belakang reverse proxy sendiri. */
   TRUST_PROXY: z.stringbool().default(false),
@@ -37,16 +43,38 @@ function repoRoot(from = process.cwd()): string {
   }
 }
 
-let cached: Env | undefined;
+/** Layanan yang hanya berguna bila semua variabelnya terisi. */
+const GROUPS: (keyof Env)[][] = [
+  ["PINECONE_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
+  ["SUPABASE_URL", "SUPABASE_SECRET_KEY"],
+];
 
-export function loadEnv(): Env {
-  if (cached) return cached;
-  const parsed = schema.safeParse(process.env);
+/** Pesan galatnya hanya menyebut nama variabel, tidak pernah isinya. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const parsed = schema.safeParse(source);
   if (!parsed.success) {
     const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
     throw new Error(`Konfigurasi .env belum lengkap atau salah: ${names}. Jalankan "npm run setup".`);
   }
   const env = parsed.data;
+  for (const group of env.AI_MODE === "fake" ? GROUPS.slice(1) : GROUPS) {
+    const missing = group.filter((name) => !env[name]);
+    if (missing.length && missing.length < group.length) {
+      const filled = group.filter((name) => env[name]);
+      throw new Error(`Konfigurasi .env belum lengkap: ${missing.join(", ")} harus diisi karena ${filled.join(", ")} sudah diisi.`);
+    }
+  }
+  if (/pooler\.supabase\.com:6543\b/.test(env.DATABASE_URL)) {
+    throw new Error("DATABASE_URL memakai transaction pooler. Pakai Session pooler Supabase, port 5432.");
+  }
+  return env;
+}
+
+let cached: Env | undefined;
+
+export function loadEnv(): Env {
+  if (cached) return cached;
+  const env = parseEnv(process.env);
   if (!isAbsolute(env.STORAGE_DIR)) env.STORAGE_DIR = resolve(repoRoot(), env.STORAGE_DIR);
   return (cached = env);
 }

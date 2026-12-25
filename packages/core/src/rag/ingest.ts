@@ -10,7 +10,8 @@ import type { VectorStore } from "../vectors/types.ts";
 import { chunkSections } from "./chunk.ts";
 import { extract } from "./extract.ts";
 
-const EMBED_BATCH = 100;
+/** Sekitar 40 ribu token, di bawah batas 60 ribu token per permintaan bge-m3 di Cloudflare. */
+const EMBED_BATCH = 50;
 /** Sekitar 1,5 juta token; membatasi biaya embedding dari satu file. */
 const MAX_CHUNKS = 3000;
 

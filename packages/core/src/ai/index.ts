@@ -2,15 +2,15 @@ import type { Env } from "../env.ts";
 import { UserError } from "../errors.ts";
 import { chatIsSimulated, findModel, providerKey, searchIsSimulated } from "./catalog.ts";
 import { fakeChatModel, fakeEmbedder, fakeReranker } from "./fake.ts";
-import { liveChatModel, voyageEmbedder, voyageReranker } from "./live.ts";
+import { bgeEmbedder, cloudflareAiUrl, keepOrder, liveChatModel, pineconeReranker } from "./live.ts";
 import type { Ai } from "./types.ts";
 
 export function createAi(env: Env): Ai {
   const search = searchIsSimulated(env)
     ? { embedder: fakeEmbedder, reranker: fakeReranker }
     : {
-        embedder: voyageEmbedder(env.VOYAGE_BASE_URL, env.VOYAGE_API_KEY!),
-        reranker: voyageReranker(env.VOYAGE_BASE_URL, env.VOYAGE_API_KEY!),
+        embedder: bgeEmbedder({ baseUrl: cloudflareAiUrl(env.CLOUDFLARE_ACCOUNT_ID!), apiToken: env.CLOUDFLARE_API_TOKEN! }),
+        reranker: env.RERANK === "on" ? pineconeReranker({ apiKey: env.PINECONE_API_KEY! }) : keepOrder,
       };
   return {
     ...search,
