@@ -1,5 +1,21 @@
 {
   "name": "@knobase/widget",
   "version": "0.1.0",
-  "type": "module"
+  "private": true,
+  "description": "Widget chat Knobase untuk website dan aplikasi React.",
+  "type": "module",
+  "sideEffects": true,
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./dist/index.js" },
+    "./react": { "types": "./react.d.ts", "default": "./dist/react.js" }
+  },
+  "files": ["dist", "index.d.ts", "react.d.ts"],
+  "scripts": {
+    "build": "vite build && vite build --mode script",
+    "dev": "vite build --mode script --watch",
+    "typecheck": "tsc -p ."
+  },
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": { "@knobase/core": "*" }
 }
