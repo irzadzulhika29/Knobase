@@ -66,11 +66,11 @@ export default async function UsagePage() {
       </Sheet>
       <Card className="p-6">
         <CardTitle note="Sebanding dengan biaya tiap model">Kredit per balasan</CardTitle>
-        <dl className="mt-3 max-w-md divide-y divide-line text-[15px]">
+        <dl className="mt-3 gap-x-12 text-[15px] md:columns-2 xl:columns-3">
           {MODEL_CATALOG.map((model) => (
-            <div key={model.id} className="flex justify-between gap-6 py-2.5">
+            <div key={model.id} className="flex break-inside-avoid justify-between gap-6 border-b border-line py-2.5">
               <dt>{model.label}</dt>
-              <dd className="text-muted tabular-nums">{model.credits} kredit</dd>
+              <dd className="shrink-0 text-muted tabular-nums">{model.credits} kredit</dd>
             </div>
           ))}
         </dl>

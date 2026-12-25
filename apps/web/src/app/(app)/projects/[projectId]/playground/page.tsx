@@ -20,18 +20,16 @@ export default async function PlaygroundPage({ params }: PageProps<"/projects/[p
   return (
     <>
       <PageHeader title="Playground" description="Tanyakan hal yang biasa ditanyakan pelanggan, termasuk yang tidak ada di file." />
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <ChatPanel
-          key={project.id}
-          projectId={project.id}
-          botName={persona.botName}
-          greeting={persona.greeting}
-          suggestions={persona.suggestions}
-          note={<SimulationNote env={env} className="mx-5 mt-4" />}
-          className="h-[min(640px,75dvh)] xl:h-[max(480px,calc(100dvh-15rem))] xl:flex-1"
-        />
-        <ModelPicker key={project.chatModel} projectId={project.id} models={models} current={project.chatModel} />
-      </div>
+      <ChatPanel
+        key={project.id}
+        projectId={project.id}
+        botName={persona.botName}
+        greeting={persona.greeting}
+        suggestions={persona.suggestions}
+        note={<SimulationNote env={env} className="mx-5 mt-4" />}
+        tools={<ModelPicker projectId={project.id} models={models} current={project.chatModel} />}
+        className="h-[max(440px,calc(100dvh-15.5rem))]"
+      />
     </>
   );
 }

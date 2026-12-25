@@ -24,7 +24,7 @@ Tujuan proyek: **portfolio dulu, tetapi fondasinya siap jadi bisnis**. Folder `D
 
 - **Persona melekat ke project**, bukan workspace, karena 1 project = 1 chatbot. Satu workspace bisa punya bot CS dan bot HR yang berbeda.
 - **Bot hanya menjawab dari file.** Kalimat "tidak tahu" dan kontaknya bebas diatur, tetapi menjawab dari pengetahuan umum tidak disediakan di v1. Alasannya: risiko mengarang info bisnis, dan Meta melarang AI sebagai fungsi utama di WhatsApp ([pasal 4.7](https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform)).
-- **Model default: Claude Haiku 5.5**, 1 kredit per balasan. Sonnet 5.6 = 20 kredit, sesuai rasio biayanya. Satu model OpenAI dan satu Gemini ikut di katalog; ID dan harganya diambil dari dokumentasi resmi saat dikerjakan.
+- **Model default: Claude Haiku 5.5**, 1 kredit per balasan. Sonnet 5.6 = 20 kredit, sesuai rasio biayanya. Katalog berisi 28 model; yang utama tampil langsung di pemilih, sisanya di "Model lain". Kredit dihitung dari harga normal, bukan harga diskon. Model yang hanya buka jam tertentu tidak dimasukkan karena chatbot harus menjawab kapan saja.
 - **Embedding dikunci di level platform**: `BAAI/bge-m3` lewat Cloudflare Workers AI (multibahasa, 1024 dimensi, $0,012 per 1 juta token). Model chat boleh diganti kapan saja, tetapi mengganti embedding berarti memproses ulang semua file.
 - **npm workspaces**, karena pnpm belum terpasang di komputermu.
 
@@ -136,6 +136,7 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 - **Halaman depan (`/`):** statis, tanpa testimoni atau angka pelanggan karena memang belum ada. WhatsApp dan Instagram ditulis "Segera hadir". Gambar dashboardnya foto aplikasi dengan data contoh.
 - **Ilustrasi:** objek 2.5D bergaya clay dengan palet yang sama, dibuat lewat Codex dan disimpan sebagai WebP transparan di samping halaman yang memakainya. Semuanya hiasan, jadi `alt` kosong.
 - **Masuk dan daftar:** kartu dua sisi, form di kiri dan ilustrasi di kanan, setinggi layar sehingga tidak perlu digulir. Bubble chat di ilustrasi muncul satu per satu, lalu diam; tanpa animasi bila pengguna memilih gerak dikurangi. Tidak ada tombol masuk lewat Google atau Facebook karena belum didukung.
+- **Playground:** ruang chat selebar halaman dengan isi di tengah. Model dipilih dari tombol di dalam kotak ketik.
 - **Layar kecil:** ilustrasi masuk disembunyikan, sidebar menjadi laci, dan tabel menjadi daftar kartu.
 - Semua nilai disimpan sebagai token Tailwind di satu tempat. Warna widget dipilih pemilik project.
 

@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   const { workspaceId, email } = await requireWorkspace();
   const organizations = await auth.api.listOrganizations({ headers: await headers() });
   const workspace = organizations.find((o) => o.id === workspaceId);
-  const ready = MODEL_CATALOG.filter((model) => isAvailable(env, model)).map((model) => model.label);
+  const ready = MODEL_CATALOG.filter((model) => isAvailable(env, model)).length;
 
   return (
     <Sheet title="Pengaturan" description={`Kamu masuk sebagai ${email}.`}>
@@ -38,7 +38,7 @@ export default async function SettingsPage() {
             </div>
             <div>
               <dt className="text-sm text-muted">Model jawaban</dt>
-              <dd>{chatIsSimulated(env) ? "Mode simulasi (menyalin isi file)" : ready.join(", ")}</dd>
+              <dd>{chatIsSimulated(env) ? "Mode simulasi (menyalin isi file)" : `${ready} model aktif, dipilih di Playground tiap project`}</dd>
             </div>
           </dl>
         </section>

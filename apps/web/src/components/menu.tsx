@@ -3,25 +3,43 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, type ToggleEvent, useId, useRef } from "react";
 
-const WIDTH = 224;
 const GAP = 6;
+const EDGE = 8;
 
-type MenuProps = { label: string; trigger: ReactNode; children: ReactNode; align?: "start" | "end"; className?: string };
+type PopoverProps = {
+  label: string;
+  trigger: ReactNode;
+  children: (close: () => void) => ReactNode;
+  align?: "start" | "end";
+  /** Sisi yang dicoba lebih dulu; dibalik bila ruangnya tidak cukup. */
+  side?: "top" | "bottom";
+  width?: number;
+  maxHeight?: number;
+  className?: string;
+  onClosed?: () => void;
+};
 
 /** Popover bawaan browser: tampil di lapisan teratas, jadi tidak terpotong area yang bisa digulir. */
-export function Menu({ label, trigger, children, align = "end", className = "" }: MenuProps) {
+export function Popover({ label, trigger, children, align = "end", side = "bottom", width = 224, maxHeight = 320, className = "", onClosed }: PopoverProps) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   function place(event: ToggleEvent<HTMLDivElement>) {
     if (event.newState !== "open" || !button.current) return;
-    const panel = event.currentTarget;
+    const { style, scrollHeight } = event.currentTarget;
     const box = button.current.getBoundingClientRect();
-    const left = align === "end" ? box.right - WIDTH : box.left;
-    panel.style.left = `${Math.max(8, Math.min(left, window.innerWidth - WIDTH - 8))}px`;
-    // Tinggi baru diketahui setelah tampil (event `toggle`); saat itu menu dibalik ke atas bila tidak muat.
-    const fits = box.bottom + GAP + panel.offsetHeight <= window.innerHeight - 8;
-    panel.style.top = `${fits ? box.bottom + GAP : Math.max(8, box.top - GAP - panel.offsetHeight)}px`;
+    const actualWidth = Math.min(width, window.innerWidth - EDGE * 2);
+    const left = align === "end" ? box.right - actualWidth : box.left;
+    style.left = `${Math.max(EDGE, Math.min(left, window.innerWidth - actualWidth - EDGE))}px`;
+    // Tinggi isi baru diketahui setelah tampil (event `toggle`); saat itu sisinya dipastikan.
+    const room = { top: box.top - GAP - EDGE, bottom: window.innerHeight - box.bottom - GAP - EDGE };
+    const other = side === "top" ? "bottom" : "top";
+    const chosen = Math.min(scrollHeight, maxHeight) > room[side] && room[other] > room[side] ? other : side;
+    // Ditambatkan ke tombol, jadi panel tumbuh menjauhinya saat isinya berganti.
+    style.top = chosen === "bottom" ? `${box.bottom + GAP}px` : "auto";
+    style.bottom = chosen === "top" ? `${window.innerHeight - box.top + GAP}px` : "auto";
+    style.maxHeight = `${Math.min(maxHeight, room[chosen])}px`;
   }
 
   return (
@@ -30,19 +48,26 @@ export function Menu({ label, trigger, children, align = "end", className = "" }
         {trigger}
       </button>
       <div
+        ref={panel}
         id={id}
         popover="auto"
         onBeforeToggle={place}
-        onToggle={place}
-        onClick={(event) => event.currentTarget.hidePopover()}
-        style={{ width: WIDTH }}
-        className="fixed inset-auto m-0 max-h-80 overflow-y-auto rounded-xl bg-surface p-1.5 text-ink shadow-float"
+        onToggle={(event) => (event.newState === "open" ? place(event) : onClosed?.())}
+        style={{ width, maxWidth: `calc(100vw - ${EDGE * 2}px)` }}
+        className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl bg-surface p-1.5 text-ink shadow-float"
       >
-        {children}
+        {children(() => panel.current?.hidePopover())}
       </div>
     </>
   );
 }
+
+type MenuProps = { label: string; trigger: ReactNode; children: ReactNode; align?: "start" | "end"; className?: string };
+
+/** Daftar aksi; memilih salah satunya menutup menu. */
+export const Menu = ({ children, ...rest }: MenuProps) => (
+  <Popover {...rest}>{(close) => <div onClick={close}>{children}</div>}</Popover>
+);
 
 const itemClass = (danger?: boolean) =>
   `flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-wash ${danger ? "text-danger" : ""}`;

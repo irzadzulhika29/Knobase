@@ -82,6 +82,20 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(log).toContainText("Waduh, Sari belum tahu soal itu.");
     await expect(page.getByText("2 / 500").filter({ visible: true })).toBeVisible();
     await expectAccessible(page);
+
+    await page.getByRole("button", { name: "Model AI: Claude Haiku 5.5" }).click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Model lain" }).click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: /^Qwen3\.8 Flash/ }).click();
+    const picker = page.getByRole("button", { name: "Model AI: Qwen3.8 Flash" });
+    await expect(picker).toBeVisible();
+    await expect(page.getByText("Berlaku di semua channel")).toBeHidden();
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await picker.click();
+    await expect(page.getByRole("button", { name: /^Qwen3\.8 Flash/ })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
   });
 
   await test.step("domain dan key menghasilkan kode pemasangan", async () => {

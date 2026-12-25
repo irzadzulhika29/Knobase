@@ -2,20 +2,22 @@
 import type { ChatEvent } from "@knobase/core/chat/engine";
 import { decodeEvents } from "@knobase/core/chat/sse";
 import type { MessageSource } from "@knobase/core/db/schema/index";
-import { RotateCcw, Send, Square } from "lucide-react";
+import { ArrowUp, RotateCcw, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { BotBubble, UnansweredNote, UserBubble } from "./bubble";
 import { IconButton } from "./button";
-import { controlClass } from "./field";
 import { Markdown } from "./markdown";
 import { Notice } from "./notice";
 import { Sources } from "./sources";
 
 type Turn = { role: "user" | "assistant"; text: string; sources?: MessageSource[]; answered?: boolean };
-type Props = { projectId: string; botName: string; greeting: string; suggestions: string[]; note?: ReactNode; className?: string };
+type Props = { projectId: string; botName: string; greeting: string; suggestions: string[]; note?: ReactNode; tools?: ReactNode; className?: string };
 
-export function ChatPanel({ projectId, botName, greeting, suggestions, note, className = "" }: Props) {
+/** Lebar baca percakapan; panelnya sendiri boleh selebar halaman. */
+const column = "mx-auto w-full max-w-[860px]";
+
+export function ChatPanel({ projectId, botName, greeting, suggestions, note, tools, className = "" }: Props) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [conversationId, setConversationId] = useState<string>();
@@ -105,60 +107,67 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
         <IconButton icon={RotateCcw} label="Mulai percakapan baru" onClick={reset} disabled={turns.length === 0} />
       </header>
       {note}
-      <div ref={log} role="log" aria-live="polite" aria-busy={busy} tabIndex={0} className="grow space-y-4 overflow-y-auto overscroll-contain px-5 py-5">
-        <BotBubble>{greeting}</BotBubble>
-        {turns.length === 0 && suggestions.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((text) => (
-              <button
-                key={text}
-                type="button"
-                onClick={() => void ask(text)}
-                className="min-h-10 rounded-xl px-3 py-2 text-left text-sm text-accent-deep ring-1 ring-rule transition-colors ring-inset hover:bg-accent-soft"
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-        )}
-        {turns.map((turn, index) =>
-          turn.role === "user" ? (
-            <UserBubble key={index}>{turn.text}</UserBubble>
-          ) : (
-            <BotBubble key={index}>
-              {turn.text ? <Markdown>{turn.text}</Markdown> : <span className="text-muted">Sedang mencari jawaban</span>}
-              {turn.sources && <Sources sources={turn.sources} />}
-              {turn.answered === false && <UnansweredNote />}
-            </BotBubble>
-          ),
-        )}
-        {error && <Notice kind="error">{error}</Notice>}
+      <div ref={log} role="log" aria-live="polite" aria-busy={busy} tabIndex={0} className="grow overflow-y-auto overscroll-contain px-5 py-5">
+        <div className={`${column} space-y-4`}>
+          <BotBubble>{greeting}</BotBubble>
+          {turns.length === 0 && suggestions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {suggestions.map((text) => (
+                <button
+                  key={text}
+                  type="button"
+                  onClick={() => void ask(text)}
+                  className="min-h-10 rounded-xl px-3 py-2 text-left text-sm text-accent-deep ring-1 ring-rule transition-colors ring-inset hover:bg-accent-soft"
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          )}
+          {turns.map((turn, index) =>
+            turn.role === "user" ? (
+              <UserBubble key={index}>{turn.text}</UserBubble>
+            ) : (
+              <BotBubble key={index}>
+                {turn.text ? <Markdown>{turn.text}</Markdown> : <span className="text-muted">Sedang mencari jawaban</span>}
+                {turn.sources && <Sources sources={turn.sources} />}
+                {turn.answered === false && <UnansweredNote />}
+              </BotBubble>
+            ),
+          )}
+          {error && <Notice kind="error">{error}</Notice>}
+        </div>
       </div>
-      <form onSubmit={submit} className="flex items-end gap-2 border-t border-line p-3">
-        <textarea
-          ref={input}
-          rows={1}
-          value={draft}
-          maxLength={2000}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onKeyDown}
-          aria-label="Tulis pertanyaan"
-          placeholder="Tulis pertanyaan"
-          enterKeyHint="send"
-          className={`${controlClass} field-sizing-content max-h-36 min-h-11 resize-none py-2.5`}
-        />
-        {busy ? (
-          <IconButton icon={Square} label="Hentikan jawaban" onClick={() => abort.current?.abort()} className="size-11!" />
-        ) : (
-          <button
-            type="submit"
-            aria-label="Kirim"
-            disabled={!draft.trim()}
-            className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
-          >
-            <Send className="size-5" aria-hidden="true" />
-          </button>
-        )}
+      <form onSubmit={submit} className="px-3 pb-3 sm:px-5 sm:pb-5">
+        <div className={`${column} rounded-2xl bg-surface shadow-card ring-1 ring-field transition-shadow ring-inset focus-within:ring-2 focus-within:ring-accent-deep`}>
+          <textarea
+            ref={input}
+            rows={1}
+            value={draft}
+            maxLength={2000}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            aria-label="Tulis pertanyaan"
+            placeholder="Tulis pertanyaan"
+            enterKeyHint="send"
+            className="block field-sizing-content max-h-40 min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 outline-none placeholder:text-muted"
+          />
+          <div className="flex items-center justify-end gap-2 p-2">
+            {tools}
+            {busy ? (
+              <IconButton icon={Square} label="Hentikan jawaban" onClick={() => abort.current?.abort()} />
+            ) : (
+              <button
+                type="submit"
+                aria-label="Kirim"
+                disabled={!draft.trim()}
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
+              >
+                <ArrowUp className="size-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
       </form>
     </section>
   );

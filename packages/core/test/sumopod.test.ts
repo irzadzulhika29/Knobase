@@ -27,9 +27,15 @@ const sumopod = { SUMOPOD_API_KEY: "sk-uji", SUMOPOD_BASE_URL: `http://127.0.0.1
 test("satu key Sumopod mengaktifkan semua model yang tersedia di sana, dan hanya itu", () => {
   const only = env(sumopod);
   expect(chatIsSimulated(only)).toBe(false);
-  const active = MODEL_CATALOG.filter((m) => isAvailable(only, m)).map((m) => m.id);
-  expect(active).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5", "gpt-6-luna", "gemini-3.5-flash-lite"]);
+  const inactive = MODEL_CATALOG.filter((m) => !isAvailable(only, m)).map((m) => m.id);
+  expect(inactive).toEqual(["claude-sonnet-5-6"]);
   expect(() => createAi(only).chat("claude-sonnet-5-6")).toThrow("belum aktif");
+});
+
+test("kredit sebanding dengan harga normal, dan tiap model hanya tercatat sekali", () => {
+  const credits = (id: string) => findModel(id)!.credits;
+  expect(["claude-haiku-5-5", "claude-sonnet-5-6", "gemini-3.5-flash-lite", "deepseek-v4.1-flash:fast", "gpt-4.1-mini", "gemini-3.8-flash", "seed-2-0-pro"].map(credits)).toEqual([1, 20, 4, 3, 4, 8, 5]);
+  for (const key of ["id", "label"] as const) expect(new Set(MODEL_CATALOG.map((m) => m[key])).size).toBe(MODEL_CATALOG.length);
 });
 
 test("model yang hanya ada di Sumopod tidak aktif lewat key langsung", () => {

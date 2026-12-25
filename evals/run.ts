@@ -1,7 +1,7 @@
 /**
  * Mengukur pencarian dan jawaban terhadap dokumen contoh.
  *   npm run eval -- --retrieval      hanya pencarian
- *   npm run eval                     pencarian + jawaban semua model yang tersedia
+ *   npm run eval                     pencarian + jawaban model utama yang tersedia
  *   npm run eval -- --model <id>     satu model saja
  *   npm run eval -- --rerank         bandingkan juga dengan pengurutan ulang (memakai jatah bulanan Pinecone)
  * Memakai database lokal "knobase_eval" dan namespace Pinecone sementara, jadi data pengembangan tidak tersentuh.
@@ -84,7 +84,7 @@ try {
   // Mode simulasi hanya mencocokkan kata, jadi angkanya tidak dipakai untuk menilai lulus atau tidak.
   if (!simulated && Math.max(...rates) < 0.9) failed = true;
 
-  const models = args.retrieval ? [] : MODEL_CATALOG.filter((m) => isAvailable(env, m) && (!args.model || m.id === args.model));
+  const models = args.retrieval ? [] : MODEL_CATALOG.filter((m) => isAvailable(env, m) && (args.model ? m.id === args.model : m.featured));
   for (const model of chatIsSimulated(env) ? models.slice(0, 1) : models) {
     await updateProject(db, workspaceId, projectId, { chatModel: model.id });
     const ask = async (question: string) => {
