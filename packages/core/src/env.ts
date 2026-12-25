@@ -49,6 +49,16 @@ const GROUPS: (keyof Env)[][] = [
   ["SUPABASE_URL", "SUPABASE_SECRET_KEY"],
 ];
 
+/** Dipakai migrasi juga, yang tidak perlu menunggu key layanan lain terisi. */
+export function databaseUrl(source: Record<string, string | undefined>): string {
+  const url = source.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL di .env belum diisi. Jalankan "npm run setup".');
+  if (/pooler\.supabase\.com:6543\b/.test(url)) {
+    throw new Error("DATABASE_URL memakai transaction pooler. Pakai Session pooler Supabase, port 5432.");
+  }
+  return url;
+}
+
 /** Pesan galatnya hanya menyebut nama variabel, tidak pernah isinya. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const parsed = schema.safeParse(source);
@@ -64,9 +74,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       throw new Error(`Konfigurasi .env belum lengkap: ${missing.join(", ")} harus diisi karena ${filled.join(", ")} sudah diisi.`);
     }
   }
-  if (/pooler\.supabase\.com:6543\b/.test(env.DATABASE_URL)) {
-    throw new Error("DATABASE_URL memakai transaction pooler. Pakai Session pooler Supabase, port 5432.");
-  }
+  databaseUrl(source);
   return env;
 }
 

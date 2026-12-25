@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseEnv } from "../src/env.ts";
+import { databaseUrl, parseEnv } from "../src/env.ts";
 
 const minimal = { DATABASE_URL: "postgres://a:b@localhost:5433/x", BETTER_AUTH_SECRET: "x".repeat(32) };
 
@@ -17,4 +17,9 @@ test("konfigurasi yang terisi separuh menyebut variabel yang kurang tanpa memboc
 test("transaction pooler Supabase ditolak dengan petunjuk", () => {
   const url = "postgresql://postgres.abc:x@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres";
   expect(() => parseEnv({ ...minimal, DATABASE_URL: url })).toThrow("5432");
+});
+
+test("migrasi hanya butuh DATABASE_URL, walau key layanan lain baru terisi sebagian", () => {
+  expect(databaseUrl({ ...minimal, PINECONE_API_KEY: "x" })).toBe(minimal.DATABASE_URL);
+  expect(() => databaseUrl({})).toThrow("DATABASE_URL");
 });

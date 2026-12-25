@@ -1,5 +1,5 @@
-import { loadEnv } from "../env.ts";
+import { databaseUrl } from "../env.ts";
 import { migrate } from "./migrate.ts";
 
-await migrate(loadEnv().DATABASE_URL);
+await migrate(databaseUrl(process.env));
 console.log("Migrasi database selesai.");
