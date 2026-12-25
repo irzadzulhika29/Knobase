@@ -206,6 +206,15 @@ test("halaman project meminta masuk lebih dulu", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/masuk/);
   await expectAccessible(page);
+  for (const path of ["/masuk", "/daftar"]) {
+    await page.goto(path);
+    for (const [width, height] of [[1440, 780], [1280, 580], [1024, 700], [390, 750], [360, 560]] as const) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight), `${path} ${width}x${height}`).toBe(height);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/masuk");
   await page.getByLabel("Email").fill("bukan@contoh.test");
   await page.getByLabel("Kata sandi").fill("sandi-yang-salah");
   await page.getByRole("button", { name: "Masuk" }).click();

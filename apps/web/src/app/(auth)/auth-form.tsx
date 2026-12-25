@@ -31,7 +31,7 @@ export function AuthForm({ mode }: { mode: "masuk" | "daftar" }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-7 space-y-4">
+    <form onSubmit={submit} className="mt-7 space-y-4 short:mt-5 short:space-y-3">
       {isNew && <IconField icon={UserRound} label="Nama" name="name" required maxLength={80} autoComplete="name" />}
       <IconField icon={Mail} label="Email" name="email" type="email" required autoComplete="email" />
       <IconField
@@ -46,7 +46,7 @@ export function AuthForm({ mode }: { mode: "masuk" | "daftar" }) {
         hint={isNew ? "Minimal 10 karakter." : undefined}
       />
       {error && <Notice kind="error">{error}</Notice>}
-      <div className="pt-2 text-center">
+      <div className="pt-2 text-center short:pt-1">
         <Button type="submit" size="lg" pending={pending} className="min-w-36 bg-linear-to-r from-[#9cf3a8] to-accent shadow-glow">
           {isNew ? "Buat akun" : "Masuk"}
         </Button>
@@ -69,7 +69,7 @@ function IconField({ icon: Icon, label, hint, ...rest }: IconFieldProps) {
           id={id}
           placeholder=" "
           aria-describedby={hint ? `${id}-note` : undefined}
-          className="peer h-14 w-full rounded-2xl bg-[#eefaf0] pt-5 pr-4 pb-1 pl-13 ring-1 ring-rule transition-shadow ring-inset autofill:shadow-[inset_0_0_0_60px_#eefaf0] focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent-deep"
+          className="peer h-14 w-full short:h-13 rounded-2xl bg-[#eefaf0] pt-5 pr-4 pb-1 pl-13 ring-1 ring-rule transition-shadow ring-inset autofill:shadow-[inset_0_0_0_60px_#eefaf0] focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent-deep"
         />
         <label htmlFor={id} className="pointer-events-none absolute top-2 left-13 text-xs font-medium text-soft transition-all duration-150 peer-not-focus:peer-placeholder-shown:peer-not-autofill:top-4 peer-not-focus:peer-placeholder-shown:peer-not-autofill:text-[15px]">
           {label}
@@ -87,7 +87,7 @@ function IconField({ icon: Icon, label, hint, ...rest }: IconFieldProps) {
 /** Garis dengan tulisan di tengah, lalu jalan ke halaman satunya. */
 export const Switch = ({ question, href, label }: { question: string; href: string; label: string }) => (
   <>
-    <p className="mt-9 mb-5 flex items-center gap-3 text-[15px] text-soft before:h-px before:grow before:bg-line after:h-px after:grow after:bg-line">{question}</p>
+    <p className="mt-9 mb-5 short:mt-5 short:mb-3 flex items-center gap-3 text-[15px] text-soft before:h-px before:grow before:bg-line after:h-px after:grow after:bg-line">{question}</p>
     <ButtonLink href={href} variant="secondary" size="lg" className="w-full">
       {label}
     </ButtonLink>
