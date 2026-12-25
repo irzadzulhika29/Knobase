@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconType } from "./icons";
 
 const TONES = {
   green: "bg-accent-soft text-accent-deep",
@@ -9,8 +9,8 @@ const TONES = {
 };
 export type Tone = keyof typeof TONES;
 
-export const IconTile = ({ icon: Icon, tone = "green", className = "" }: { icon: LucideIcon; tone?: Tone; className?: string }) => (
+export const IconTile = ({ icon: Icon, tone = "green", className = "" }: { icon: IconType; tone?: Tone; className?: string }) => (
   <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${TONES[tone]} ${className}`}>
-    <Icon className="size-5" strokeWidth={1.9} aria-hidden="true" />
+    <Icon className="size-5" aria-hidden="true" />
   </span>
 );

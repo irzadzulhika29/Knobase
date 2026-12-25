@@ -1,26 +1,26 @@
-import {
-  Braces,
-  Camera,
-  Clock3,
-  Coins,
-  FileText,
-  Globe,
-  KeyRound,
-  Layers,
-  type LucideIcon,
-  Menu as MenuIcon,
-  MessageCircle,
-  MessageSquareMore,
-  MessagesSquare,
-  Palette,
-  ShieldCheck,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button";
 import { IconTile, type Tone } from "@/components/icon-tile";
+import {
+  Braces,
+  Camera,
+  Clock,
+  Coins,
+  FileText,
+  Globe,
+  type IconType,
+  KeyRound,
+  Layers,
+  MenuIcon,
+  MessageCircle,
+  MessageSquareMore,
+  MessagesSquare,
+  Palette,
+  ShieldCheck,
+} from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { Menu, MenuLink } from "@/components/menu";
 import { Accordion, type Item } from "./_landing/accordion";
@@ -99,20 +99,20 @@ const CHANNEL: Item[] = [
   { title: "Satu project untuk satu bot", body: "Punya beberapa bisnis? Buat project terpisah. File dan percakapannya tidak tercampur." },
 ];
 
-const CHANNELS: [LucideIcon, string, string, Tone][] = [
+const CHANNELS: [IconType, string, string, Tone][] = [
   [Globe, "Website", "Sudah bisa", "green"],
   [Braces, "REST API", "Sudah bisa", "sky"],
   [MessageCircle, "WhatsApp", "Segera hadir", "plain"],
   [Camera, "Instagram", "Segera hadir", "plain"],
 ];
 
-const REASONS: [LucideIcon, Tone, string, string][] = [
+const REASONS: [IconType, Tone, string, string][] = [
   [Layers, "green", "Model AI bisa dipilih", "Pakai model hemat untuk pertanyaan ringan, atau yang lebih teliti untuk dokumen rumit."],
   [MessagesSquare, "sky", "Ingat isi obrolan", "Pelanggan bisa bertanya lanjutan seperti “kalau hari Senin?” tanpa mengulang dari awal."],
   [ShieldCheck, "mint", "Terkunci ke domainmu", "Key di website hanya berlaku di domain yang kamu daftarkan, jadi tidak bisa dipasang di website orang lain."],
   [Coins, "amber", "Pemakaian mudah dibaca", "Kredit terpakai dihitung per project, dan sisanya selalu terlihat di menu samping."],
   [Palette, "mint", "Ikut warna merekmu", "Ganti nama bot, sapaan, dan warna widget supaya menyatu dengan websitemu."],
-  [Clock3, "green", "Menjawab di luar jam kerja", "Pertanyaan tengah malam tetap dibalas, dan tersimpan untuk kamu baca paginya."],
+  [Clock, "green", "Menjawab di luar jam kerja", "Pertanyaan tengah malam tetap dibalas, dan tersimpan untuk kamu baca paginya."],
 ];
 
 const EXAMPLES: [string, string, string, string[], string, StaticImageData][] = [
@@ -282,7 +282,7 @@ export default function LandingPage() {
                 <p className="mt-3 max-w-[14ch] font-display text-[30px] leading-[1.12] font-bold tracking-[-0.02em]">{question}</p>
                 <Image src={art} alt="" sizes="260px" className="mx-auto mt-6 mb-8 h-[220px] w-auto" />
                 <p className="mt-auto flex items-center gap-2.5 font-medium">
-                  <FileText className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                  <FileText className="size-5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 wrap-anywhere">Dijawab dari {file}</span>
                 </p>
                 <p className="mt-2 text-soft">Juga untuk: {topics.join(", ").toLowerCase()}</p>
@@ -387,7 +387,7 @@ const Code = ({ title: name, body, code }: { title: string; body: string; code: 
   </div>
 );
 
-const Note = ({ icon, title: name, children }: { icon: LucideIcon; title: string; children: ReactNode }) => (
+const Note = ({ icon, title: name, children }: { icon: IconType; title: string; children: ReactNode }) => (
   <div className="flex gap-4 rounded-card bg-surface p-6 sm:p-7">
     <IconTile icon={icon} tone="mint" />
     <div>

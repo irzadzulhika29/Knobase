@@ -1,5 +1,5 @@
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import type { ReactNode } from "react";
+import { CircleAlert, CircleCheck, Info } from "./icons";
 
 const LOOK = {
   error: { icon: CircleAlert, className: "bg-danger-soft text-danger" },

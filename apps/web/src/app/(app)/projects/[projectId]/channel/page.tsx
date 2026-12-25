@@ -1,9 +1,9 @@
 import { listApiKeys } from "@knobase/core/api-keys";
-import { Camera, Globe, type LucideIcon, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button";
 import { IconTile } from "@/components/icon-tile";
+import { Camera, Globe, type IconType, MessageCircle } from "@/components/icons";
 import { Sheet } from "@/components/sheet";
 import { services } from "@/lib/server";
 import { requireProject } from "@/lib/session";
@@ -46,7 +46,7 @@ export default async function ChannelPage({ params }: PageProps<"/projects/[proj
   );
 }
 
-type Props = { icon: LucideIcon; name: string; status: string; active?: boolean; action?: ReactNode; children: ReactNode };
+type Props = { icon: IconType; name: string; status: string; active?: boolean; action?: ReactNode; children: ReactNode };
 
 const Channel = ({ icon, name, status, active = false, action, children }: Props) => (
   <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line px-5 py-5 first:border-0 md:px-6">

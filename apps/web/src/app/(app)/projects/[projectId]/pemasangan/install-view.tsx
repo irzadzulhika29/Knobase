@@ -1,11 +1,11 @@
 "use client";
 import type { ApiKeyKind } from "@knobase/core/api-keys";
-import { Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
 import { CopyButton } from "@/components/copy";
 import { Dialog } from "@/components/dialog";
 import { controlClass, TextField } from "@/components/field";
+import { Plus, Trash2, X } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { Sheet } from "@/components/sheet";
 import { createKeyAction, revokeKeyAction, saveAccentAction, saveOriginsAction } from "@/lib/actions";

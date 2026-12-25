@@ -1,9 +1,9 @@
 import { MODEL_CATALOG } from "@knobase/core/ai/catalog";
 import { getUsage, nextReset, usageByProject } from "@knobase/core/quota";
-import { ChartNoAxesColumn } from "lucide-react";
 import type { Metadata } from "next";
 import { Card, CardTitle } from "@/components/card";
 import { IconTile } from "@/components/icon-tile";
+import { ChartNoAxesColumn } from "@/components/icons";
 import { CreditMeter } from "@/components/meter";
 import { EmptyState, Sheet } from "@/components/sheet";
 import { formatDate, formatNumber } from "@/lib/format";

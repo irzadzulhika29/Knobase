@@ -1,5 +1,4 @@
 "use client";
-import { Bot, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
@@ -8,6 +7,7 @@ import { Card, Swoosh } from "@/components/card";
 import { Dialog } from "@/components/dialog";
 import { TextField } from "@/components/field";
 import { IconTile } from "@/components/icon-tile";
+import { Bot, Ellipsis, Pencil, Trash2 } from "@/components/icons";
 import { Menu, MenuButton } from "@/components/menu";
 import { Notice } from "@/components/notice";
 import { EmptyState, PageHeader } from "@/components/sheet";

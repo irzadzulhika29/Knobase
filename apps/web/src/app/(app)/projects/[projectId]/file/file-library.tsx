@@ -1,9 +1,9 @@
 "use client";
-import { Ellipsis, LoaderCircle, RotateCw, Trash2, Upload, X } from "lucide-react";
 import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { IconTile } from "@/components/icon-tile";
+import { Ellipsis, LoaderCircle, RotateCw, Trash2, Upload, X } from "@/components/icons";
 import { Menu, MenuButton } from "@/components/menu";
 import { Notice } from "@/components/notice";
 import { EmptyState, SearchField, Sheet, SheetBody } from "@/components/sheet";

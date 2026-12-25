@@ -1,6 +1,6 @@
-import { LoaderCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { type IconType, LoaderCircle } from "./icons";
 
 const VARIANTS = {
   primary: "bg-accent text-on-accent hover:bg-accent-hover",
@@ -13,7 +13,7 @@ const SIZES = {
   md: "h-11 gap-2 px-4.5 text-[15px]",
   sm: "h-9 gap-2 px-3 text-sm",
 };
-type Look = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES; icon?: LucideIcon; children: ReactNode };
+type Look = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES; icon?: IconType; children: ReactNode };
 
 const look = ({ variant = "primary", size = "md" }: Partial<Look>, extra = "") =>
   `inline-flex shrink-0 items-center justify-center rounded-xl font-semibold whitespace-nowrap transition-[background-color,scale] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
@@ -50,7 +50,7 @@ export function ButtonLink({ variant, size, icon: Icon, className, children, ...
   );
 }
 
-export function IconButton({ icon: Icon, label, className = "", ...rest }: { icon: LucideIcon; label: string } & ComponentProps<"button">) {
+export function IconButton({ icon: Icon, label, className = "", ...rest }: { icon: IconType; label: string } & ComponentProps<"button">) {
   return (
     <button
       type="button"

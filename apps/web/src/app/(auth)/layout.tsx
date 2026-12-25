@@ -1,8 +1,8 @@
-import { FileText, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { FileText, Zap } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { getWorkspace } from "@/lib/session";
 import owner from "./pemilik-toko.webp";
@@ -33,7 +33,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
             <div className="relative aspect-[350/460] h-[min(460px,60dvh)] rounded-[44px] bg-white/20 ring-1 ring-white/70 ring-inset">
               <Image src={owner} alt="" preload sizes="330px" className="absolute bottom-0 left-[10%] w-[94%] max-w-none" />
               <span className="absolute bottom-[17%] -left-8 grid size-17 place-items-center rounded-full bg-white shadow-float">
-                <Zap className="size-7 fill-[#ffad12] text-[#ffad12]" />
+                <Zap className="size-7 text-[#ffad12]" />
               </span>
               <ChatBubbles />
             </div>

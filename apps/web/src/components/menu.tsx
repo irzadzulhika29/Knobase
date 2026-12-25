@@ -1,7 +1,7 @@
 "use client";
-import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, type ToggleEvent, useId, useRef } from "react";
+import type { IconType } from "./icons";
 
 const GAP = 6;
 const EDGE = 8;
@@ -72,7 +72,7 @@ export const Menu = ({ children, ...rest }: MenuProps) => (
 const itemClass = (danger?: boolean) =>
   `flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-wash ${danger ? "text-danger" : ""}`;
 
-type ItemProps = { icon?: LucideIcon; children: ReactNode; danger?: boolean };
+type ItemProps = { icon?: IconType; children: ReactNode; danger?: boolean };
 
 export function MenuButton({ icon: Icon, children, danger, onClick }: ItemProps & { onClick: () => void }) {
   return (

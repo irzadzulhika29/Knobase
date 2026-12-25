@@ -2,11 +2,11 @@
 import type { ChatEvent } from "@knobase/core/chat/engine";
 import { decodeEvents } from "@knobase/core/chat/sse";
 import type { MessageSource } from "@knobase/core/db/schema/index";
-import { ArrowUp, RotateCcw, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useRef, useState } from "react";
 import { BotBubble, UnansweredNote, UserBubble } from "./bubble";
 import { IconButton } from "./button";
+import { ArrowUp, RotateCcw, Square } from "./icons";
 import { Markdown } from "./markdown";
 import { Notice } from "./notice";
 import { Sources } from "./sources";

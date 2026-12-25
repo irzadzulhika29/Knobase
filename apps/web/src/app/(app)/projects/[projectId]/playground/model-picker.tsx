@@ -1,7 +1,7 @@
 "use client";
 import type { CatalogModel } from "@knobase/core/ai/catalog";
-import { ArrowLeft, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight } from "@/components/icons";
 import { Popover } from "@/components/menu";
 import { saveModelAction } from "@/lib/actions";
 

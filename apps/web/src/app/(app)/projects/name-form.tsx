@@ -1,10 +1,10 @@
 "use client";
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { TextField } from "@/components/field";
+import { Plus } from "@/components/icons";
 import { createProjectAction, renameProjectAction } from "@/lib/actions";
 
 export function NewProjectButton({ size = "lg" }: { size?: "lg" | "md" }) {

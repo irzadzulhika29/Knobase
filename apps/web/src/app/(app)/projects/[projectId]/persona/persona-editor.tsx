@@ -1,11 +1,11 @@
 "use client";
 import type { PersonaInput } from "@knobase/core/personas";
-import { Plus, Save, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
 import { AnswerFields } from "@/components/answer-fields";
 import { ChatPanel } from "@/components/chat-panel";
 import { controlClass, TextArea, TextField } from "@/components/field";
+import { Plus, Save, X } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { Card } from "@/components/card";
 import { PageHeader, SheetBody } from "@/components/sheet";

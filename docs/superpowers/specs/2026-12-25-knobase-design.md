@@ -132,6 +132,7 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 
 - **Bentuk:** kartu putih bersudut 20px dengan bayangan lembut di atas latar abu muda. Tiap halaman punya judul besar di kiri dan aksi utama di kanan.
 - **Warna:** hijau tua `#00261D` untuk teks dan bidang gelap, hijau terang `#56E16C` untuk tombol utama dan menu aktif. Mint, lime, lemon, dan biru hanya untuk ikon, grafik, dan panel halaman depan. Merah dan kuning hanya untuk status.
+- **Logo dan ikon:** logonya folder yang bicara. Semua ikon digambar sendiri di `components/icons.tsx` dengan gaya yang sama: terisi, sudut membulat, detail dilubangi, dan lapisan belakang yang lebih muda. Tidak memakai emoji atau ikon berwajah.
 - **Huruf:** Schibsted Grotesk untuk judul dan angka, Inter untuk isi.
 - **Yang sengaja diubah dari acuan:** teks putih di atas hijau terang berkontras 1,7:1, jadi tombol memakai teks hijau tua dan tautan memakai hijau yang lebih gelap.
 - **Halaman depan (`/`):** statis, tanpa testimoni atau angka pelanggan karena memang belum ada. WhatsApp dan Instagram ditulis "Segera hadir". Gambar dashboardnya foto aplikasi dengan data contoh.

@@ -1,10 +1,10 @@
 "use client";
-import { ChevronDown, CircleHelp, LogOut, Menu as MenuIcon, Search, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSignOut } from "@/lib/auth-client";
 import { IconButton } from "./button";
+import { ChevronDown, CircleHelp, LogOut, MenuIcon, Search, Settings, X } from "./icons";
 import { Logo } from "./logo";
 import { Menu, MenuButton, MenuLink } from "./menu";
 

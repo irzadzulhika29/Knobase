@@ -1,7 +1,7 @@
 "use client";
-import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "./button";
+import { Check, Copy } from "./icons";
 
 export function CopyButton({ text, label = "Salin", className }: { text: string; label?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");

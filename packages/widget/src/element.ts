@@ -6,10 +6,10 @@ import { h, icon, renderMarkdown } from "./dom.ts";
 import { styles } from "./styles.ts";
 
 const ICONS = {
-  chat: ["M7.9 20A9 9 0 1 0 4 16.1L2 22z", "M8.5 10.5h7M8.5 14h4"],
+  chat: ["M12 2a9.7 9.7 0 1 1-4.6 18.2l-3.9 1.2a1 1 0 0 1-1.2-1.3l1.2-3.7A9.7 9.7 0 0 1 12 2zM8.5 8.7a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2zM8.5 12.9a1 1 0 0 0 0 2h4a1 1 0 0 0 0-2z"],
   close: ["M6 6l12 12M18 6L6 18"],
   restart: ["M4 12a8 8 0 1 0 2.6-5.9L4 8.5", "M4 4v4.5h4.5"],
-  send: ["M21 3L10 14M21 3l-7 18-4-7-7-4z"],
+  send: ["M20 2.6c.9-.3 1.7.5 1.4 1.4l-5.7 16.7c-.4 1.1-1.9 1.2-2.4.1l-3.2-6.9-6.9-3.2c-1.1-.5-1-2 .1-2.4z"],
 };
 const FULL_SCREEN = "(width <= 480px)";
 const MAX_SAVED_TURNS = 40;

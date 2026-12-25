@@ -1,6 +1,6 @@
-import { Send } from "lucide-react";
 import type { ReactNode } from "react";
 import { BotBubble, UnansweredNote, UserBubble } from "@/components/bubble";
+import { Send } from "@/components/icons";
 import { Sources } from "@/components/sources";
 
 /** Contoh percakapan yang diam. Bentuknya sama dengan panel chat di Playground. */

@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
+import { useSignOut } from "@/lib/auth-client";
 import {
   ChartNoAxesColumn,
   ChevronsUpDown,
@@ -6,21 +9,18 @@ import {
   Code,
   Folder,
   FolderOpen,
+  type IconType,
+  IdCard,
   Inbox,
   LayoutDashboard,
   LogOut,
-  type LucideIcon,
   MessageSquareText,
   Settings,
   Share2,
-  Smile,
-} from "lucide-react";
-import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
-import { useSignOut } from "@/lib/auth-client";
+} from "./icons";
 import { Menu, MenuLink } from "./menu";
 
-type Item = [path: string, label: string, icon: LucideIcon];
+type Item = [path: string, label: string, icon: IconType];
 
 const WORKSPACE_MENU: Item[] = [
   ["/ringkasan", "Ringkasan", LayoutDashboard],
@@ -29,7 +29,7 @@ const WORKSPACE_MENU: Item[] = [
 ];
 const PROJECT_MENU: Item[] = [
   ["file", "File", FolderOpen],
-  ["persona", "Persona", Smile],
+  ["persona", "Persona", IdCard],
   ["playground", "Playground", MessageSquareText],
   ["channel", "Channel", Share2],
   ["percakapan", "Percakapan", Inbox],
@@ -41,12 +41,12 @@ const ACCOUNT_MENU: Item[] = [
 ];
 
 const itemClass =
-  "flex h-11 w-full items-center gap-3 rounded-xl px-3.5 text-[15px] text-soft transition-colors hover:bg-wash hover:text-ink aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-on-accent aria-[current]:shadow-glow";
+  "flex h-11 w-full items-center gap-3 rounded-xl px-3.5 text-[15px] text-soft transition-colors hover:bg-wash hover:text-ink aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-on-accent aria-[current]:shadow-glow [&>svg]:text-accent-deep aria-[current]:[&>svg]:text-inherit";
 
-const NavItem = ({ href, label, icon: Icon, active }: { href: string; label: string; icon: LucideIcon; active: boolean }) => (
+const NavItem = ({ href, label, icon: Icon, active }: { href: string; label: string; icon: IconType; active: boolean }) => (
   <li>
     <Link href={href} aria-current={active ? "page" : undefined} className={itemClass}>
-      <Icon className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+      <Icon className="size-5 shrink-0" aria-hidden="true" />
       {label}
     </Link>
   </li>
@@ -110,7 +110,7 @@ export function AccountNav() {
         ))}
         <li>
           <button type="button" onClick={signOut} className={itemClass}>
-            <LogOut className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+            <LogOut className="size-5 shrink-0" aria-hidden="true" />
             Keluar
           </button>
         </li>

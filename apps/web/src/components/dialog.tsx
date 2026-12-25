@@ -1,7 +1,7 @@
 "use client";
-import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { IconButton } from "./button";
+import { X } from "./icons";
 
 type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode; className?: string };
 

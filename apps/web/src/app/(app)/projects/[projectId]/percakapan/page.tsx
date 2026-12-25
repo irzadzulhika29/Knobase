@@ -1,9 +1,9 @@
 import { listConversations } from "@knobase/core/conversations";
-import { MessageSquareText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { IconTile } from "@/components/icon-tile";
+import { MessageSquareText } from "@/components/icons";
 import { EmptyState, Sheet } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
 import { formatDateTime } from "@/lib/format";

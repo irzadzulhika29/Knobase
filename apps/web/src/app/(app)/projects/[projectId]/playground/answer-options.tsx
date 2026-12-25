@@ -1,8 +1,8 @@
 "use client";
 import type { AnswerOptions as Options } from "@knobase/core/personas";
-import { SlidersHorizontal } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { AnswerFields } from "@/components/answer-fields";
+import { SlidersHorizontal } from "@/components/icons";
 import { Popover } from "@/components/menu";
 import { Notice } from "@/components/notice";
 import { saveAnswerOptionsAction } from "@/lib/actions";

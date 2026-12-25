@@ -1,7 +1,7 @@
-import { ArrowLeft, Search } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "./card";
+import { ArrowLeft, Search } from "./icons";
 
 type HeaderProps = { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } };
 

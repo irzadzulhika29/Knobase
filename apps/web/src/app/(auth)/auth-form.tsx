@@ -1,8 +1,8 @@
 "use client";
-import { Lock, type LucideIcon, Mail, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type FormEvent, useId, useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
+import { type IconType, Lock, Mail, UserRound } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { authClient, authMessage } from "@/lib/auth-client";
 
@@ -55,7 +55,7 @@ export function AuthForm({ mode }: { mode: "masuk" | "daftar" }) {
   );
 }
 
-type IconFieldProps = { icon: LucideIcon; label: string; hint?: string } & ComponentProps<"input">;
+type IconFieldProps = { icon: IconType; label: string; hint?: string } & ComponentProps<"input">;
 
 /** Label mengisi kotak yang kosong, lalu naik ke atas isinya. */
 function IconField({ icon: Icon, label, hint, ...rest }: IconFieldProps) {
@@ -63,7 +63,7 @@ function IconField({ icon: Icon, label, hint, ...rest }: IconFieldProps) {
   return (
     <div>
       <div className="relative">
-        <Icon className="pointer-events-none absolute top-1/2 left-4.5 size-5 -translate-y-1/2" strokeWidth={2} aria-hidden="true" />
+        <Icon className="pointer-events-none absolute top-1/2 left-4.5 size-5 -translate-y-1/2" aria-hidden="true" />
         <input
           {...rest}
           id={id}

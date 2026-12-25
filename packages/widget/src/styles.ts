@@ -8,7 +8,7 @@ export const styles = /* css */ `
 button, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; opacity: .45; }
-svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
 :focus-visible { outline: 2px solid #12151c; outline-offset: 2px; }
 
 .launcher, dialog {
@@ -35,6 +35,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .launcher:active { scale: .95; }
 .launcher svg { width: 27px; height: 27px; }
+.launcher[aria-expanded="false"] svg, .send svg { fill: currentColor; fill-rule: evenodd; stroke: none; }
 
 dialog {
   bottom: calc(92px + env(safe-area-inset-bottom, 0px));

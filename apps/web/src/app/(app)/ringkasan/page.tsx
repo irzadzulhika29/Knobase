@@ -1,5 +1,4 @@
 import { getOverview } from "@knobase/core/overview";
-import { Bot, CircleHelp, type LucideIcon, MessageSquareText, Reply } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -7,6 +6,7 @@ import { ActivityChart } from "@/components/activity-chart";
 import { ButtonLink } from "@/components/button";
 import { Card, CardTitle, Swoosh } from "@/components/card";
 import { IconTile } from "@/components/icon-tile";
+import { Bot, CircleHelp, type IconType, MessageSquareText, Reply } from "@/components/icons";
 import { Ring } from "@/components/ring";
 import { EmptyState, PageHeader } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
@@ -121,7 +121,7 @@ export default async function OverviewPage() {
   );
 }
 
-const Stat = ({ icon, label, value, children }: { icon: LucideIcon; label: string; value: number; children: ReactNode }) => (
+const Stat = ({ icon, label, value, children }: { icon: IconType; label: string; value: number; children: ReactNode }) => (
   <Card className="isolate flex flex-col p-4 sm:p-5">
     <Swoosh />
     <h2 className="flex flex-col gap-2.5 font-medium text-soft @5xl:flex-row @5xl:items-center">

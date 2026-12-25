@@ -1,7 +1,7 @@
 "use client";
-import { Check } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { Check } from "@/components/icons";
 
 export type ProductTab = {
   name: string;
@@ -72,7 +72,7 @@ export function ProductTabs({ label, tabs }: { label: string; tabs: ProductTab[]
               <ul className="mt-6 space-y-3">
                 {tab.points.map((point) => (
                   <li key={point} className="flex gap-3 font-medium">
-                    <Check className="mt-0.5 size-5 shrink-0 text-accent-deep" strokeWidth={2.4} aria-hidden="true" />
+                    <Check className="mt-0.5 size-5 shrink-0 text-accent-deep" aria-hidden="true" />
                     {point}
                   </li>
                 ))}
