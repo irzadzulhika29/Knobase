@@ -4,6 +4,12 @@ import { getWorkspace } from "./session";
 
 export const apiError = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status });
 
+/** Diperiksa sebelum isi permintaan dibaca ke memori. Tanpa content-length ukurannya tidak diketahui, jadi ditolak juga. */
+export function bodyTooLarge(request: Request, maxBytes: number): boolean {
+  const length = request.headers.get("content-length");
+  return length === null || !(Number(length) <= maxBytes);
+}
+
 type Workspace = NonNullable<Awaited<ReturnType<typeof getWorkspace>>>;
 
 /** Pembungkus route API dashboard: wajib masuk, dan `UserError` menjadi balasan 4xx. */

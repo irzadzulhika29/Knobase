@@ -137,3 +137,22 @@ test("halaman project meminta masuk lebih dulu", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/masuk/);
 });
+
+test("kiriman terlalu besar ditolak sebelum dibaca, juga tanpa content-length", async ({ page, context, baseURL }) => {
+  const account = { name: "Budi", email: "budi@contoh.test", password: "sandi-uji-e2e" };
+  const joined = await page.request.post("/api/auth/sign-up/email", { data: account, headers: { origin: baseURL! } });
+  expect(joined.ok()).toBe(true);
+  const cookie = (await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
+  const send = (path: string, body: BodyInit) =>
+    fetch(`${baseURL}/api/projects/00000000-0000-4000-8000-000000000000/${path}`, {
+      method: "POST",
+      headers: { cookie, "content-type": "application/json" },
+      body,
+      duplex: "half",
+    } as RequestInit);
+  const chunked = () => new Response("{}").body!;
+  expect((await send("documents", chunked())).status).toBe(413);
+  expect((await send("playground", chunked())).status).toBe(413);
+  expect((await send("playground", JSON.stringify({ message: "a".repeat(200_000) }))).status).toBe(413);
+  expect((await send("playground", JSON.stringify({ message: "Halo" }))).status).toBe(200);
+});

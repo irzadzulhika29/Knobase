@@ -1,13 +1,14 @@
 import { chat } from "@knobase/core/chat/engine";
 import { encodeEvents, SSE_HEADERS } from "@knobase/core/chat/sse";
 import { z } from "zod";
-import { apiError, withWorkspace } from "@/lib/api";
+import { apiError, bodyTooLarge, withWorkspace } from "@/lib/api";
 import { services } from "@/lib/server";
 
 const body = z.object({ message: z.string().max(20_000), conversationId: z.string().optional() });
 
 export async function POST(request: Request, { params }: RouteContext<"/api/projects/[projectId]/playground">) {
   return withWorkspace(async ({ workspaceId }) => {
+    if (bodyTooLarge(request, 32 * 1024)) return apiError(413, "too_large", "Pesannya terlalu panjang.");
     const input = body.safeParse(await request.json().catch(() => null));
     if (!input.success) return apiError(400, "invalid_body", "Pesan tidak terbaca.");
     const { db, ai, env } = services();
