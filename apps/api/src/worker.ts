@@ -6,12 +6,12 @@ import { loadEnv } from "@knobase/core/env";
 import { createQueue } from "@knobase/core/queue";
 import { indexTag, ingestDocument, markFailed } from "@knobase/core/rag/ingest";
 import { clearOldRateLimits } from "@knobase/core/rate-limit";
-import { createDiskStore } from "@knobase/core/storage";
+import { createStore } from "@knobase/core/storage";
 import { createVectors } from "@knobase/core/vectors/index";
 
 const env = loadEnv();
-const { db, pool } = createDb(env.DATABASE_URL, 5);
-const deps = { db, ai: createAi(env), store: createDiskStore(env.STORAGE_DIR), vectors: createVectors(env, db) };
+const { db, pool } = createDb(env.DATABASE_URL, 2);
+const deps = { db, ai: createAi(env), store: createStore(env), vectors: createVectors(env, db) };
 const queue = await createQueue(env.DATABASE_URL, { worker: true });
 
 await queue.work(async (documentId, lastAttempt) => {

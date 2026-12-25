@@ -4,7 +4,7 @@ import { createAuth } from "@knobase/core/auth";
 import { createDb } from "@knobase/core/db/client";
 import { loadEnv } from "@knobase/core/env";
 import { createQueue, type Queue } from "@knobase/core/queue";
-import { createDiskStore } from "@knobase/core/storage";
+import { createStore } from "@knobase/core/storage";
 import { createVectors } from "@knobase/core/vectors/index";
 
 /** Koneksi disimpan di globalThis supaya hot reload tidak terus membuka yang baru. */
@@ -12,13 +12,13 @@ const shared = globalThis as unknown as { knobaseDb?: ReturnType<typeof createDb
 
 function create() {
   const env = loadEnv();
-  const { db } = (shared.knobaseDb ??= createDb(env.DATABASE_URL));
+  const { db } = (shared.knobaseDb ??= createDb(env.DATABASE_URL, 4));
   return {
     env,
     db,
     ai: createAi(env),
     vectors: createVectors(env, db),
-    store: createDiskStore(env.STORAGE_DIR),
+    store: createStore(env),
     auth: createAuth(db, { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL }),
     /** Dibuka saat pertama dibutuhkan, dan dicoba lagi bila sebelumnya gagal. */
     queue: () =>

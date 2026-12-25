@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { fromDrizzle, type Job, type JobWithMetadata, PgBoss } from "pg-boss";
+import { connectionConfig } from "./db/connection.ts";
 import type { CleanupQueue, CleanupTarget, IngestQueue } from "./documents.ts";
 
 const INGEST = "ingest";
@@ -7,7 +8,7 @@ const CLEANUP = "cleanup";
 
 export async function createQueue(url: string, { worker = false } = {}) {
   // Hanya worker yang menjalankan pemeliharaan; proses lain cukup mengirim job.
-  const boss = new PgBoss({ connectionString: url, supervise: worker, schedule: worker, max: worker ? 5 : 2 });
+  const boss = new PgBoss({ ...connectionConfig(url), supervise: worker, schedule: worker, max: worker ? 2 : 1 });
   boss.on("error", (error) => console.error("[queue]", error.message));
   await boss.start();
   await boss.createQueue(INGEST, { policy: "short", retryLimit: 3, retryDelay: 5, retryBackoff: true, expireInSeconds: 600 });

@@ -32,7 +32,7 @@ const schema = z.object({
 export type Env = z.infer<typeof schema>;
 
 /** Naik dari cwd sampai menemukan akar monorepo, supaya semua app memakai folder yang sama. */
-function repoRoot(from = process.cwd()): string {
+export function repoRoot(from = process.cwd()): string {
   let dir = from;
   while (true) {
     const pkg = join(dir, "package.json");

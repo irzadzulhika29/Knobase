@@ -7,7 +7,8 @@ import { createVectors } from "@knobase/core/vectors/index";
 import { createApp } from "./app.ts";
 
 const env = loadEnv();
-const { db, pool } = createDb(env.DATABASE_URL);
+// Jatah koneksi Supabase gratis hanya 15 untuk semua proses: web 4+1, API 3, worker 2+2.
+const { db, pool } = createDb(env.DATABASE_URL, 3);
 const app = createApp({
   db,
   ai: createAi(env),

@@ -11,7 +11,7 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: at("created_at").notNull().defaultNow(),
   updatedAt: at("updated_at").notNull().defaultNow(),
-});
+}).enableRLS();
 
 const userRef = (name = "user_id") =>
   text(name)
@@ -36,7 +36,7 @@ export const session = pgTable(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [index("session_user_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const account = pgTable(
   "account",
@@ -56,7 +56,7 @@ export const account = pgTable(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [index("account_user_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const verification = pgTable(
   "verification",
@@ -69,7 +69,7 @@ export const verification = pgTable(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
-);
+).enableRLS();
 
 /** Di antarmuka disebut "workspace". */
 export const organization = pgTable("organization", {
@@ -79,7 +79,7 @@ export const organization = pgTable("organization", {
   logo: text("logo"),
   metadata: text("metadata"),
   createdAt: at("created_at").notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const member = pgTable(
   "member",
@@ -91,7 +91,7 @@ export const member = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("member_user_idx").on(t.userId), index("member_organization_idx").on(t.organizationId)],
-);
+).enableRLS();
 
 export const invitation = pgTable(
   "invitation",
@@ -106,4 +106,4 @@ export const invitation = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("invitation_organization_idx").on(t.organizationId), index("invitation_email_idx").on(t.email)],
-);
+).enableRLS();

@@ -3,12 +3,13 @@ import { and, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "./db/client.ts";
 import { document } from "./db/schema/index.ts";
 import { isUuid, UserError } from "./errors.ts";
+import { MAX_FILE_BYTES } from "./limits.ts";
 import { getProject } from "./projects.ts";
 import { detectKind } from "./rag/extract.ts";
 import type { FileStore } from "./storage.ts";
 import type { DocumentRef, ProjectRef, VectorStore } from "./vectors/types.ts";
 
-export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+export { MAX_FILE_BYTES };
 export const MAX_FILES_PER_PROJECT = 200;
 
 export type Document = typeof document.$inferSelect;

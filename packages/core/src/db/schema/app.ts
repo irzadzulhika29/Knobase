@@ -42,7 +42,7 @@ export const project = pgTable(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [index("project_workspace_idx").on(t.workspaceId)],
-);
+).enableRLS();
 
 export type Tone = "ramah" | "formal" | "santai";
 export type AnswerLength = "ringkas" | "sedang" | "lengkap";
@@ -64,7 +64,7 @@ export const persona = pgTable("persona", {
   contact: text("contact").notNull().default(""),
   showSources: boolean("show_sources").notNull().default(true),
   updatedAt: at("updated_at").notNull().defaultNow(),
-});
+}).enableRLS();
 
 export type DocumentStatus = "queued" | "processing" | "ready" | "failed";
 
@@ -87,7 +87,7 @@ export const document = pgTable(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [unique("document_project_sha_uq").on(t.projectId, t.sha256)],
-);
+).enableRLS();
 
 export const chunk = pgTable(
   "chunk",
@@ -112,7 +112,7 @@ export const chunk = pgTable(
     index("chunk_project_idx").on(t.projectId),
     index("chunk_tsv_idx").using("gin", t.tsv),
   ],
-);
+).enableRLS();
 
 export type ConversationChannel = "playground" | "web" | "api";
 
@@ -127,7 +127,7 @@ export const conversation = pgTable(
     lastMessageAt: at("last_message_at").notNull().defaultNow(),
   },
   (t) => [index("conversation_project_idx").on(t.projectId, t.lastMessageAt)],
-);
+).enableRLS();
 
 export type MessageSource = { n: number; documentName: string; heading: string | null; page: number | null };
 
@@ -148,7 +148,7 @@ export const message = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("message_conversation_idx").on(t.conversationId, t.createdAt)],
-);
+).enableRLS();
 
 export const apiKey = pgTable(
   "api_key",
@@ -166,7 +166,7 @@ export const apiKey = pgTable(
     revokedAt: at("revoked_at"),
   },
   (t) => [index("api_key_project_idx").on(t.projectId)],
-);
+).enableRLS();
 
 export const usagePeriod = pgTable(
   "usage_period",
@@ -178,7 +178,7 @@ export const usagePeriod = pgTable(
     creditLimit: integer("credit_limit").notNull(),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.period] })],
-);
+).enableRLS();
 
 export const usageEvent = pgTable(
   "usage_event",
@@ -193,7 +193,7 @@ export const usageEvent = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("usage_event_workspace_idx").on(t.workspaceId, t.createdAt)],
-);
+).enableRLS();
 
 export const rateLimit = pgTable(
   "rate_limit",
@@ -203,4 +203,4 @@ export const rateLimit = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
-);
+).enableRLS();

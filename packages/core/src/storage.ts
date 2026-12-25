@@ -1,5 +1,8 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
+import { StorageClient } from "@supabase/storage-js";
+import type { Env } from "./env.ts";
+import { MAX_FILE_BYTES } from "./limits.ts";
 
 export interface FileStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
@@ -29,3 +32,64 @@ export function createDiskStore(root: string): FileStore {
     },
   };
 }
+
+export const STORAGE_BUCKET = "knobase-files";
+const LIST_PAGE = 1000;
+
+export type SupabaseStorageOptions = { url: string; secretKey: string };
+
+/** Key rahasia melewati semua kebijakan akses, jadi client ini hanya boleh dibuat di server. */
+const storageClient = ({ url, secretKey }: SupabaseStorageOptions) =>
+  new StorageClient(`${url.replace(/\/+$/, "")}/storage/v1`, { apikey: secretKey, authorization: `Bearer ${secretKey}` });
+
+const check = (step: string, error: { message: string } | null) => {
+  if (error) throw new Error(`Supabase Storage (${step}) gagal: ${error.message}`);
+};
+
+export function createSupabaseStore(options: SupabaseStorageOptions): FileStore {
+  const bucket = storageClient(options).from(STORAGE_BUCKET);
+  const remove = async (keys: string[]) => check("hapus", (await bucket.remove(keys)).error);
+  return {
+    async put(key, bytes) {
+      check("simpan", (await bucket.upload(key, bytes, { contentType: "application/octet-stream", upsert: true })).error);
+    },
+    async get(key) {
+      const { data, error } = await bucket.download(key);
+      check("baca", error);
+      return new Uint8Array(await data!.arrayBuffer());
+    },
+    async delete(key) {
+      await remove([key]);
+      let previous = "";
+      while (true) {
+        const { data, error } = await bucket.list(key, { limit: LIST_PAGE });
+        check("daftar", error);
+        const keys = data!.filter((file) => file.id).map((file) => `${key}/${file.name}`);
+        if (keys.length === 0) return;
+        if (keys[0] === previous) throw new Error("Supabase Storage (hapus) gagal: file masih ada setelah dihapus.");
+        previous = keys[0]!;
+        await remove(keys);
+      }
+    },
+  };
+}
+
+/** Bucket yang sudah ada hanya diperiksa, tidak diubah. */
+export async function ensureBucket(options: SupabaseStorageOptions): Promise<"dibuat" | "sudah ada"> {
+  const client = storageClient(options);
+  const { data, error } = await client.getBucket(STORAGE_BUCKET);
+  if (data) {
+    if (data.public) throw new Error(`Bucket "${STORAGE_BUCKET}" bersifat publik. Ubah menjadi privat di dashboard Supabase.`);
+    return "sudah ada";
+  }
+  if (!/not found/i.test(error.message)) check("cek bucket", error);
+  check("buat bucket", (await client.createBucket(STORAGE_BUCKET, { public: false, fileSizeLimit: MAX_FILE_BYTES })).error);
+  return "dibuat";
+}
+
+type StoreEnv = Pick<Env, "STORAGE_DIR" | "SUPABASE_URL" | "SUPABASE_SECRET_KEY">;
+
+export const createStore = (env: StoreEnv): FileStore =>
+  env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
+    ? createSupabaseStore({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY })
+    : createDiskStore(env.STORAGE_DIR);
