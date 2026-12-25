@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DARK, LIGHT, readableOn } from "../src/color.ts";
+import { DARK, LIGHT, readableOn } from "@knobase/core/color";
 import { renderMarkdown } from "../src/dom.ts";
 
 const html = (source: string) => renderMarkdown(source).map((node) => node.outerHTML).join("");

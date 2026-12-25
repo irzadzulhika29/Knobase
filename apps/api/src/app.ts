@@ -5,6 +5,7 @@ import { chat, type ChatErrorCode } from "@knobase/core/chat/engine";
 import { encodeEvents, SSE_HEADERS } from "@knobase/core/chat/sse";
 import type { Db } from "@knobase/core/db/client";
 import type { MessageSource } from "@knobase/core/db/schema/index";
+import { CHAT_PER_MINUTE, PUBLIC_CHAT_PER_DAY } from "@knobase/core/limits";
 import { getPersona } from "@knobase/core/personas";
 import { getProject } from "@knobase/core/projects";
 import { hitRateLimit } from "@knobase/core/rate-limit";
@@ -24,10 +25,6 @@ export type ApiDeps = {
 
 type Access = { keyId: string; kind: ApiKeyKind; workspaceId: string; projectId: string };
 type Variables = { access: Access };
-
-const PER_MINUTE: Record<ApiKeyKind, number> = { pk: 20, sk: 120 };
-/** Rem darurat bila pk_ disalahgunakan dari luar browser, tempat header Origin bisa dipalsukan. */
-const PUBLIC_PER_DAY = 1000;
 
 const STATUS: Record<ChatErrorCode, 400 | 404 | 429 | 502 | 503> = {
   invalid_message: 400,
@@ -125,9 +122,9 @@ export function createApp(deps: ApiDeps) {
     async (c) => {
       const { keyId, kind, workspaceId, projectId } = c.get("access");
       const limits = [
-        hitRateLimit(db, `chat:${keyId}:${kind === "pk" ? clientIp(c) : "server"}`, { limit: PER_MINUTE[kind], windowSec: 60 }),
+        hitRateLimit(db, `chat:${keyId}:${kind === "pk" ? clientIp(c) : "server"}`, { limit: CHAT_PER_MINUTE[kind], windowSec: 60 }),
       ];
-      if (kind === "pk") limits.push(hitRateLimit(db, `chat-day:${projectId}`, { limit: PUBLIC_PER_DAY, windowSec: 86_400 }));
+      if (kind === "pk") limits.push(hitRateLimit(db, `chat-day:${projectId}`, { limit: PUBLIC_CHAT_PER_DAY, windowSec: 86_400 }));
       const blocked = (await Promise.all(limits)).find((l) => !l.ok);
       if (blocked) {
         c.header("retry-after", String(blocked.retryAfter));

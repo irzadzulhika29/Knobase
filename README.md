@@ -46,9 +46,11 @@ Batas paket gratis yang perlu diingat: Pinecone 100 project (namespace) dan 500 
 
 ## Mencoba widget di website lain
 
-1. Di menu **API & Pemasangan**, tambahkan domain `http://localhost:5500` dan buat key publik.
+1. Di menu **API & Pemasangan**, jalur **Widget siap pakai**, tambahkan domain `http://localhost:5500` lalu klik **Buat kode pemasangan**.
 2. Tempel kodenya ke [examples/website.html](examples/website.html).
 3. Jalankan `npm run example`.
+
+Untuk memanggil API dari aplikasi sendiri, buka jalur **Ngoding sendiri** di menu yang sama. Isinya endpoint, key rahasia, dokumentasi, dan perintah yang bisa disalin ke AI agent. Teksnya berasal dari [api-docs.ts](apps/web/src/lib/api-docs.ts).
 
 ## Susunan
 

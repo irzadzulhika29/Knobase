@@ -1,5 +1,7 @@
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
+import { promisify } from "node:util";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -7,14 +9,15 @@ const SITE = "http://localhost:5501";
 const STRANGER = "http://localhost:5502";
 const servers: Server[] = [];
 let snippet = "";
+let tagManagerSnippet = "";
 
 /** Website pelanggan: halaman contoh dengan potongan kode dari dashboard, disajikan dari origin lain. */
 test.beforeAll(async () => {
   const template = await readFile("examples/website.html", "utf8");
   for (const origin of [SITE, STRANGER]) {
-    const server = createServer((_, res) => {
+    const server = createServer((req, res) => {
       res.setHeader("content-type", "text/html; charset=utf-8");
-      res.end(template.replace(/<script src=.*<\/script>/, snippet));
+      res.end(template.replace(/<script src=.*<\/script>/, () => (req.url === "/tag-manager" ? tagManagerSnippet : snippet)));
     });
     await new Promise<void>((done) => server.listen(Number(new URL(origin).port), done));
     servers.push(server);
@@ -120,13 +123,19 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await page.getByLabel("Tambah domain").fill("localhost:5501/halaman");
     await page.getByRole("button", { name: "Tambah domain" }).click();
     await expect(page.getByRole("button", { name: `Hapus ${SITE}` })).toBeVisible();
-    await page.getByRole("button", { name: "Buat key" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Nama key").fill("Website utama");
-    await dialog.getByRole("button", { name: "Buat key" }).click();
-    await dialog.getByRole("button", { name: "Selesai" }).click();
+    await page.getByRole("button", { name: "Buat kode pemasangan" }).click();
     snippet = await page.getByLabel("HTML", { exact: true }).innerText();
     expect(snippet).toMatch(/^<script src="http:\/\/localhost:4100\/widget\.js" data-project="[\w-]{36}" data-key="pk_[\w-]{32}" async><\/script>$/);
+    await page.getByRole("tab", { name: "Tag Manager" }).click();
+    tagManagerSnippet = await page.getByLabel("Custom HTML", { exact: true }).innerText();
+    await page.getByRole("button", { name: "Tutup pratinjau chat" }).click();
+    await expect(page.getByRole("group", { name: "Contoh chat dengan Sari" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Buka pratinjau chat" }).click();
+    await expect(page.getByRole("group", { name: "Contoh chat dengan Sari" })).toBeVisible();
+    await page.getByText("Kelola key publik").click();
+    await expect(page.getByRole("row", { name: /Website utama/ })).toBeVisible();
+    // Tab yang tergulir sebagian ke bawah header tetap akan terhitung terlalu kecil.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expectAccessible(page);
   });
 
@@ -147,6 +156,8 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(site.getByRole("log")).toContainText("teras");
     await input.press("Escape");
     await expect(launcher).toBeFocused();
+    await site.goto(`${SITE}/tag-manager`);
+    await expect(launcher).toBeVisible();
     await site.close();
   });
 
@@ -193,6 +204,48 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
       await page.goto(path);
       await expectAccessible(page);
     }
+  });
+
+  await test.step("contoh kode di dokumentasi API jalan apa adanya, dan perintah AI tidak memuat key", async () => {
+    await page.goto(`${project}/pemasangan`);
+    await page.getByRole("link", { name: /Ngoding sendiri/ }).click();
+    await page.getByRole("button", { name: "Buat key rahasia" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nama key").fill("Server produksi");
+    await dialog.getByRole("button", { name: "Buat key" }).click();
+    const secret = await dialog.getByText(/^sk_/).innerText();
+    await dialog.getByRole("button", { name: "Selesai" }).click();
+    await expect(page.getByRole("row", { name: /Server produksi/ })).toBeVisible();
+    await expect(page.getByText(secret)).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "JavaScript" }).click();
+    const code = await page.getByLabel("Contoh JavaScript", { exact: true }).innerText();
+    const { stdout } = await promisify(execFile)(process.execPath, ["--input-type=module", "-e", code], {
+      env: { ...process.env, KNOBASE_SECRET_KEY: secret },
+    });
+    const [conversationId] = /[\w-]{36}\s*$/.exec(stdout) ?? [];
+    expect(conversationId).toBeTruthy();
+
+    const endpoint = await page.getByLabel("Endpoint, metode POST", { exact: true }).innerText();
+    const ask = (body: object, key = secret) =>
+      fetch(endpoint, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const documented = JSON.parse(await page.getByLabel("Contoh balasan", { exact: true }).innerText());
+    const reply = await (await ask({ message: "Boleh bawa kucing ke kedai?", conversationId: conversationId?.trim(), stream: false })).json();
+    expect(Object.keys(reply).sort()).toEqual(Object.keys(documented).sort());
+    expect(Object.keys(reply.sources[0]).sort()).toEqual(Object.keys(documented.sources[0]).sort());
+    expect(await (await ask({ message: "Boleh bawa kucing ke kedai?" })).text()).toMatch(/^event: delta\ndata: \{"text":[\s\S]*event: sources\n[\s\S]*event: done\n/);
+    expect(await (await ask({ message: "Halo" }, "sk_salah")).json()).toEqual(JSON.parse(await page.getByLabel("Contoh galat", { exact: true }).innerText()));
+
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Salin perintah" }).click();
+    await expect(page.getByRole("button", { name: "Tersalin" })).toBeVisible();
+    const prompt = await page.evaluate(() => navigator.clipboard.readText());
+    expect(prompt).toContain(`POST ${endpoint}`);
+    expect(prompt).toContain("KNOBASE_SECRET_KEY");
+    expect(prompt).not.toContain(secret);
+    expect(prompt).not.toMatch(/[ps]k_[\w-]{32}/);
+    await page.getByText("Lihat isi perintah").click();
+    await expectAccessible(page);
   });
 });
 

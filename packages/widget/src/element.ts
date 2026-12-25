@@ -1,7 +1,7 @@
 import type { ChatEvent } from "@knobase/core/chat/engine";
 import type { MessageSource } from "@knobase/core/db/schema/index";
 import { ApiError, type Client, createClient, type WidgetConfig } from "./client.ts";
-import { readableOn } from "./color.ts";
+import { readableOn } from "@knobase/core/color";
 import { h, icon, renderMarkdown } from "./dom.ts";
 import { styles } from "./styles.ts";
 

@@ -96,6 +96,11 @@ import { KnobaseChat } from "@knobase/widget/react";
 <KnobaseChat projectId="..." publishableKey="pk_..." />
 ```
 
+Halaman **API & Pemasangan** punya dua jalur yang boleh dipakai bersamaan:
+
+- **Widget siap pakai**: daftarkan domain, salin satu baris kode, lalu buka websitenya. Ada pratinjau popup di kanan bawah dan varian kode untuk Next.js dan Google Tag Manager.
+- **Ngoding sendiri**: endpoint, key rahasia, dokumentasi, dan perintah untuk AI agent. Dokumentasi dan perintahnya berasal dari satu file (`apps/web/src/lib/api-docs.ts`). Perintah itu hanya menyebut variabel `KNOBASE_SECRET_KEY`, tidak pernah memuat nilainya.
+
 ### WhatsApp dan Instagram
 
 - `GET|POST /webhooks/meta/{channelId}`: cek verify token, cek `X-Hub-Signature-256` dengan App Secret pelanggan, buang duplikat, balas 200, lalu proses di worker.

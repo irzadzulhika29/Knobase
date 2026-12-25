@@ -11,6 +11,7 @@ import {
   usageEvent,
 } from "../db/schema/index.ts";
 import { isUuid, UserError } from "../errors.ts";
+import { MAX_MESSAGE_CHARS } from "../limits.ts";
 import { getPersona, type Persona } from "../personas.ts";
 import { getProject } from "../projects.ts";
 import { refundCredits, reserveCredits } from "../quota.ts";
@@ -19,7 +20,6 @@ import { AnswerFilter } from "./answer-filter.ts";
 import { buildPrompt, NO_ANSWER, REWRITE_PROMPT } from "./prompt.ts";
 import type { VectorStore } from "../vectors/types.ts";
 
-export const MAX_MESSAGE_CHARS = 2000;
 const HISTORY_MESSAGES = 8;
 const TIMEOUT_MS = 60_000;
 
