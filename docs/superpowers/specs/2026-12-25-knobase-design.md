@@ -118,7 +118,7 @@ Halaman **API & Pemasangan** punya dua jalur yang boleh dipakai bersamaan:
 
 ## Tampilan
 
-Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu putih mengambang, sidebar terpisah, kartu statistik). Warna dan susunan halaman depan mengikuti drime.cloud. Logo, nama, teks, dan gambar tetap milik Knobase.
+Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu putih mengambang, sidebar terpisah, kartu statistik). Susunan halaman depan berawal dari drime.cloud, tetapi latarnya satu warna. Logo, nama, teks, dan gambar tetap milik Knobase.
 
 ```
 ┌ latar abu muda dengan cahaya hijau lembut ───────────────────────┐
@@ -136,7 +136,8 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 ```
 
 - **Bentuk:** kartu putih bersudut 20px dengan bayangan lembut di atas latar abu muda. Tiap halaman punya judul besar di kiri dan aksi utama di kanan.
-- **Warna:** hijau tua `#00261D` untuk teks dan bidang gelap, hijau terang `#56E16C` untuk tombol utama dan menu aktif. Mint, lime, lemon, dan biru hanya untuk ikon, grafik, dan panel halaman depan. Merah dan kuning hanya untuk status.
+- **Warna:** hijau tua `#00261D` untuk teks dan bidang gelap, hijau terang `#56E16C` untuk tombol utama dan menu aktif. Mint, lime, dan biru hanya untuk ikon, grafik, dan ilustrasi. Merah dan kuning hanya untuk status.
+- **Halaman depan:** seluruh latarnya satu warna, `#E4FAE7`, tanpa gradasi atau cahaya; hanya kartu isi yang putih. Ikon hiasnya gambar 2.5D yang sekeluarga dengan maskot robot. Ikon SVG hanya untuk kontrol seperti menu, centang, dan buka-tutup.
 - **Logo dan ikon:** logonya folder yang bicara. Semua ikon digambar sendiri di `components/icons.tsx` dengan gaya yang sama: terisi, sudut membulat, detail dilubangi, dan lapisan belakang yang lebih muda. Tidak memakai emoji atau ikon berwajah.
 - **Huruf:** Schibsted Grotesk untuk judul dan angka, Inter untuk isi.
 - **Yang sengaja diubah dari acuan:** teks putih di atas hijau terang berkontras 1,7:1, jadi tombol memakai teks hijau tua dan tautan memakai hijau yang lebih gelap.

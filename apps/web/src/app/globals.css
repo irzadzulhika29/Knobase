@@ -31,8 +31,6 @@
   --color-forest: #00261d;
   --color-forest-soft: #1c3e36;
   --color-lime: #ccfca4;
-  --color-mint: #c6fef0;
-  --color-lemon: #edfba8;
   --color-sky: #3388ff;
   --color-sky-soft: #e4efff;
   --color-sky-deep: #1a56b0;
@@ -171,19 +169,6 @@
     to {
       transform: translateY(-4px);
     }
-  }
-  /* Halaman depan */
-  .landing-glow {
-    background:
-      radial-gradient(46rem 26rem at 50% 96%, rgb(86 225 108 / 0.42), transparent 72%),
-      radial-gradient(34rem 24rem at 86% 88%, rgb(204 252 164 / 0.3), transparent 70%),
-      radial-gradient(34rem 24rem at 12% 90%, rgb(51 136 255 / 0.28), transparent 70%);
-  }
-  .landing-aurora {
-    background:
-      radial-gradient(50% 60% at 22% 108%, rgb(86 225 108 / 0.75), transparent 72%),
-      radial-gradient(44% 52% at 58% 112%, rgb(204 252 164 / 0.75), transparent 72%),
-      radial-gradient(40% 56% at 90% 108%, rgb(51 136 255 / 0.55), transparent 72%);
   }
   .accordion {
     interpolate-size: allow-keywords;
