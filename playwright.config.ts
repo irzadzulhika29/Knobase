@@ -1,17 +1,18 @@
 import { defineConfig } from "@playwright/test";
+import { localDatabaseUrl } from "./packages/core/src/db/local.ts";
 
 process.loadEnvFile(".env");
-const database = new URL(process.env.DATABASE_URL!);
-database.pathname = "/knobase_e2e";
 
-/** Port dan database sendiri, jadi `npm run dev` boleh tetap menyala. AI selalu simulasi. */
+/** Port, database, dan penyimpanan lokal sendiri, jadi `npm run dev` boleh tetap menyala. AI selalu simulasi. */
 const env = {
-  DATABASE_URL: database.href,
+  DATABASE_URL: localDatabaseUrl("knobase_e2e"),
   BETTER_AUTH_URL: "http://localhost:3101",
   API_URL: "http://localhost:4100",
   API_PORT: "4100",
   STORAGE_DIR: "test-results/storage",
   AI_MODE: "fake",
+  SUPABASE_URL: "",
+  SUPABASE_SECRET_KEY: "",
 };
 const server = { env, stdout: "ignore", stderr: "pipe", timeout: 30_000 } as const;
 

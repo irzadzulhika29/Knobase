@@ -10,12 +10,11 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import pg from "pg";
 import { chatIsSimulated, isAvailable, MODEL_CATALOG, searchIsSimulated } from "../packages/core/src/ai/catalog.ts";
 import { createAi } from "../packages/core/src/ai/index.ts";
 import { chat } from "../packages/core/src/chat/engine.ts";
 import { createDb } from "../packages/core/src/db/client.ts";
-import { migrate } from "../packages/core/src/db/migrate.ts";
+import { recreateLocalDatabase } from "../packages/core/src/db/local.ts";
 import { organization } from "../packages/core/src/db/schema/index.ts";
 import { listDocuments, uploadDocument } from "../packages/core/src/documents.ts";
 import { loadEnv } from "../packages/core/src/env.ts";
@@ -31,16 +30,7 @@ const env = loadEnv();
 const ai = createAi(env);
 const here = import.meta.dirname;
 
-const admin = new pg.Client({ connectionString: env.DATABASE_URL });
-await admin.connect();
-await admin.query("DROP DATABASE IF EXISTS knobase_eval WITH (FORCE)");
-await admin.query("CREATE DATABASE knobase_eval");
-await admin.end();
-const url = new URL(env.DATABASE_URL);
-url.pathname = "/knobase_eval";
-await migrate(url.href);
-
-const { db, pool } = createDb(url.href);
+const { db, pool } = createDb(await recreateLocalDatabase("knobase_eval"));
 const folder = await mkdtemp(join(tmpdir(), "knobase-eval-"));
 let failed = false;
 try {
