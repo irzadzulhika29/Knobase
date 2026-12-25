@@ -16,6 +16,9 @@ const schema = z.object({
   ANTHROPIC_API_KEY: optional,
   OPENAI_API_KEY: optional,
   GOOGLE_GENERATIVE_AI_API_KEY: optional,
+  /** Satu key untuk banyak model. Dipakai untuk model yang key langsungnya kosong. */
+  SUMOPOD_API_KEY: optional,
+  SUMOPOD_BASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().default("https://ai.sumopod.com/v1")),
   PINECONE_API_KEY: optional,
   PINECONE_INDEX: z.string().default("knobase"),
   CLOUDFLARE_ACCOUNT_ID: optional,

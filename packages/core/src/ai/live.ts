@@ -5,7 +5,7 @@ import { type LanguageModel, streamText } from "ai";
 import { EMBEDDING_DIM } from "../db/schema/app.ts";
 import { requestJson } from "../http.ts";
 import { PINECONE_API, pineconeHeaders, type PineconeOptions } from "../vectors/pinecone.ts";
-import { type CatalogModel, type Provider } from "./catalog.ts";
+import type { ChatRoute } from "./catalog.ts";
 import type { ChatModel, Embedder, Reranker } from "./types.ts";
 
 /** Endpoint yang kompatibel dengan OpenAI di Cloudflare Workers AI. */
@@ -64,17 +64,19 @@ export const keepOrder: Reranker = {
   rerank: async (_query, texts, topK) => [...texts.keys()].slice(0, topK),
 };
 
-const languageModel: Record<Provider, (apiKey: string, id: string) => LanguageModel> = {
+const languageModel: Record<ChatRoute["via"], (apiKey: string, id: string, sumopodUrl: string) => LanguageModel> = {
   anthropic: (apiKey, id) => createAnthropic({ apiKey })(id),
   openai: (apiKey, id) => createOpenAI({ apiKey })(id),
   google: (apiKey, id) => createGoogleGenerativeAI({ apiKey })(id),
+  // Kompatibel dengan Chat Completions, bukan Responses API yang menjadi bawaan SDK.
+  sumopod: (apiKey, id, baseURL) => createOpenAI({ apiKey, baseURL }).chat(id),
 };
 
-export function liveChatModel(model: CatalogModel, apiKey: string): ChatModel {
+export function liveChatModel({ via, modelId, apiKey }: ChatRoute, sumopodUrl: string): ChatModel {
   return {
     async *stream({ system, messages, signal }) {
       const result = streamText({
-        model: languageModel[model.provider](apiKey, model.id),
+        model: languageModel[via](apiKey, modelId, sumopodUrl),
         instructions: system,
         messages,
         abortSignal: signal,

@@ -29,7 +29,7 @@ Tanpa API key, semuanya berjalan dalam **mode simulasi**: pencarian mencocokkan 
 | Pembuatan vektor (BAAI/bge-m3) | Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
 | Akun, project, dan riwayat chat | Supabase Postgres, Session pooler port 5432 | `DATABASE_URL` |
 | File asli | Supabase Storage, bucket privat | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
-| Jawaban | Claude, OpenAI, atau Gemini | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
+| Jawaban | Sumopod, atau langsung ke Claude, OpenAI, dan Gemini | `SUMOPOD_API_KEY`, atau `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
 
 Isi `.env`, lalu jalankan sekali:
 
