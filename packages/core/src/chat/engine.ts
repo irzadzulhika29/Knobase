@@ -134,6 +134,8 @@ export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInp
   try {
     const rewritten = await standaloneQuestion(model, history, question, signal);
     const chunks = await retrieve({ db, ai }, { workspaceId, projectId, query: rewritten.query });
+    // Jangan membayar model untuk jawaban yang sudah tidak ditunggu siapa pun.
+    signal.throwIfAborted();
 
     const filter = new AnswerFilter(chunks.length, { showCitations: persona.showSources });
     const usage = { inputTokens: rewritten.inputTokens, outputTokens: rewritten.outputTokens };

@@ -191,14 +191,28 @@ describe("mesin chat", () => {
   });
 
   test("pengunjung memutus sebelum ada jawaban: kredit kembali", async () => {
+    const controller = new AbortController();
     const s = await setup({
       async *stream({ signal }) {
-        await new Promise((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
+        const aborted = new Promise((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
+        controller.abort();
+        await aborted;
       },
     });
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), 50);
     expect((await s.send("Halo", { signal: controller.signal })).events).toEqual([]);
+    expect(await s.used()).toBe(0);
+  });
+
+  test("pengunjung memutus saat pencarian: model tidak dipanggil", async () => {
+    let calls = 0;
+    const s = await setup({
+      async *stream() {
+        calls++;
+        yield { type: "text", text: "Halo" };
+      },
+    });
+    expect((await s.send("Halo", { signal: AbortSignal.abort() })).events).toEqual([]);
+    expect(calls).toBe(0);
     expect(await s.used()).toBe(0);
   });
 

@@ -5,6 +5,7 @@ import type { MessageSource } from "@knobase/core/db/schema/index";
 import { RotateCcw, Send, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { BotBubble, UnansweredNote, UserBubble } from "./bubble";
 import { IconButton } from "./button";
 import { controlClass } from "./field";
 import { Markdown } from "./markdown";
@@ -105,7 +106,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
       </header>
       {note}
       <div ref={log} role="log" aria-live="polite" aria-busy={busy} tabIndex={0} className="grow space-y-4 overflow-y-auto overscroll-contain px-5 py-5">
-        <Bubble>{greeting}</Bubble>
+        <BotBubble>{greeting}</BotBubble>
         {turns.length === 0 && suggestions.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {suggestions.map((text) => (
@@ -122,17 +123,13 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
         )}
         {turns.map((turn, index) =>
           turn.role === "user" ? (
-            <p key={index} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 wrap-anywhere whitespace-pre-wrap">
-              {turn.text}
-            </p>
+            <UserBubble key={index}>{turn.text}</UserBubble>
           ) : (
-            <Bubble key={index}>
+            <BotBubble key={index}>
               {turn.text ? <Markdown>{turn.text}</Markdown> : <span className="text-muted">Sedang mencari jawaban</span>}
               {turn.sources && <Sources sources={turn.sources} />}
-              {turn.answered === false && (
-                <p className="mt-2 border-t border-line pt-2 text-[13px] text-warn">Jawabannya tidak ada di file project ini.</p>
-              )}
-            </Bubble>
+              {turn.answered === false && <UnansweredNote />}
+            </BotBubble>
           ),
         )}
         {error && <Notice kind="error">{error}</Notice>}
@@ -166,7 +163,3 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
     </section>
   );
 }
-
-const Bubble = ({ children }: { children: ReactNode }) => (
-  <div className="w-fit max-w-[92%] rounded-2xl rounded-bl-md bg-wash px-4 py-2.5 wrap-anywhere">{children}</div>
-);

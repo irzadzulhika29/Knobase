@@ -1,5 +1,6 @@
 "use server";
 import { findModel, isAvailable } from "@knobase/core/ai/catalog";
+import { type ApiKeyKind, createApiKey, revokeApiKey, setAllowedOrigins } from "@knobase/core/api-keys";
 import { deleteDocument, retryDocument } from "@knobase/core/documents";
 import { UserError } from "@knobase/core/errors";
 import { type PersonaInput, updatePersona } from "@knobase/core/personas";
@@ -82,6 +83,41 @@ export async function saveModelAction(projectId: string, modelId: string): Promi
     const model = findModel(modelId);
     if (!model || !isAvailable(env, model)) throw new UserError("model_unavailable", "Model ini belum aktif di server.");
     if (!(await updateProject(db, workspaceId, projectId, { chatModel: model.id }))) throw gone();
+    return undefined;
+  });
+}
+
+export async function saveAccentAction(projectId: string, accentColor: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (!(await updateProject(services().db, workspaceId, projectId, { accentColor: String(accentColor) }))) throw gone();
+    return undefined;
+  });
+}
+
+/** Mengembalikan key utuh. Untuk sk_, ini satu-satunya kesempatan melihatnya. */
+export async function createKeyAction(projectId: string, kind: ApiKeyKind, name: string): Promise<Result<string>> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (kind !== "pk" && kind !== "sk") throw new UserError("invalid_kind", "Jenis key tidak dikenal.");
+    return (await createApiKey(services().db, workspaceId, projectId, { kind, name: String(name) })).secret;
+  });
+}
+
+export async function revokeKeyAction(projectId: string, keyId: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (!(await revokeApiKey(services().db, workspaceId, projectId, keyId))) {
+      throw new UserError("not_found", "Key ini sudah dicabut.");
+    }
+    return undefined;
+  });
+}
+
+export async function saveOriginsAction(projectId: string, origins: string[]): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (!(await setAllowedOrigins(services().db, workspaceId, projectId, origins.map(String)))) throw gone();
     return undefined;
   });
 }

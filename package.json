@@ -18,9 +18,12 @@
     "build": "npm run build -w @knobase/widget && npm run build -w @knobase/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "eval": "node --env-file=.env evals/run.ts",
-    "test": "vitest run"
+    "example": "vite examples --port 5500 --strictPort --open /website.html",
+    "test": "vitest run",
+    "test:e2e": "npm run build && node --env-file=.env e2e/prepare.ts && playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
