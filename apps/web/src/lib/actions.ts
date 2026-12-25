@@ -1,6 +1,8 @@
 "use server";
+import { findModel, isAvailable } from "@knobase/core/ai/catalog";
 import { deleteDocument, retryDocument } from "@knobase/core/documents";
 import { UserError } from "@knobase/core/errors";
+import { type PersonaInput, updatePersona } from "@knobase/core/personas";
 import { createProject, deleteProject, updateProject } from "@knobase/core/projects";
 import { refresh } from "next/cache";
 import { services } from "./server";
@@ -61,6 +63,25 @@ export async function retryDocumentAction(projectId: string, documentId: string)
   const { db, queue } = services();
   return attempt(async () => {
     if (!(await retryDocument({ db, queue: await queue() }, workspaceId, projectId, documentId))) throw fileGone();
+    return undefined;
+  });
+}
+
+export async function savePersonaAction(projectId: string, input: PersonaInput): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (!(await updatePersona(services().db, workspaceId, projectId, input))) throw gone();
+    return undefined;
+  });
+}
+
+export async function saveModelAction(projectId: string, modelId: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  const { db, env } = services();
+  return attempt(async () => {
+    const model = findModel(modelId);
+    if (!model || !isAvailable(env, model)) throw new UserError("model_unavailable", "Model ini belum aktif di server.");
+    if (!(await updateProject(db, workspaceId, projectId, { chatModel: model.id }))) throw gone();
     return undefined;
   });
 }

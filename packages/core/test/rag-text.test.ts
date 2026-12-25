@@ -26,8 +26,8 @@ describe("jenis file", () => {
   test("ditentukan dari isi", () => {
     expect(detectKind("catatan.txt", bytes("%PDF-1.7 ..."))).toBe("pdf");
     expect(detectKind("faq.md", bytes("# FAQ"))).toBe("md");
-    expect(() => detectKind("palsu.pdf", bytes("bukan pdf"))).toThrow("Format belum didukung");
-    expect(() => detectKind("biner.txt", new Uint8Array([72, 0, 1]))).toThrow("Format belum didukung");
+    expect(() => detectKind("palsu.pdf", bytes("bukan pdf"))).toThrow("Isinya tidak dikenali");
+    expect(() => detectKind("biner.txt", new Uint8Array([72, 0, 1]))).toThrow("Isinya tidak dikenali");
   });
 });
 

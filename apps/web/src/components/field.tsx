@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 
 export const controlClass =
@@ -50,9 +51,12 @@ export function SelectField({ label, hint, error, children, ...rest }: Shared & 
   return (
     <Field label={label} hint={hint} error={error}>
       {(control) => (
-        <select {...rest} {...control} className={`${controlClass} h-11`}>
-          {children}
-        </select>
+        <span className="relative block">
+          <select {...rest} {...control} className={`${controlClass} h-11 appearance-none pr-10`}>
+            {children}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+        </span>
       )}
     </Field>
   );

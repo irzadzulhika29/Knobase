@@ -22,3 +22,17 @@ it("mode simulasi mengutamakan kalimat utuh daripada judul", async () => {
   const chunks = [{ heading: null, text: "KARTU ANGGOTA\nKartu anggota memberi 1 poin per belanja." }];
   expect(await answer("Apa itu kartu anggota?", chunks)).toBe("Kartu anggota memberi 1 poin per belanja. [1]");
 });
+
+const FAQ = [
+  { heading: "FAQ > Pembayaran", text: "Kedai menerima tunai, QRIS, dan kartu debit." },
+  { heading: "FAQ > Libur", text: "Kedai tutup pada 1 Januari dan dua hari pertama Idulfitri." },
+  { heading: "FAQ > Hewan", text: "Anjing dan kucing boleh dibawa ke area teras, tetapi tidak ke dalam ruangan." },
+];
+
+it("mode simulasi mengutamakan kata yang langka dan mengenali imbuhan", async () => {
+  expect(await answer("Boleh bawa kucing ke kedai?", FAQ)).toContain("teras");
+});
+
+it("mode simulasi mengaku tidak tahu bila kecocokannya lemah", async () => {
+  expect(await answer("Siapa presiden pertama Indonesia?", FAQ)).toBe("[[NO_ANSWER]]");
+});

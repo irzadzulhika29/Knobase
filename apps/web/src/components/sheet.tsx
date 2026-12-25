@@ -1,10 +1,12 @@
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** Baris alat di atas konten: aksi utama di kiri, pencarian di kanan, seperti di acuan. */
-export function Toolbar({ children }: { children: ReactNode }) {
+/** Aksi utama di kiri, pencarian di kanan, seperti di acuan. `pinned` menahannya tetap terlihat di ponsel juga. */
+export function Toolbar({ children, pinned = false }: { children: ReactNode; pinned?: boolean }) {
   return (
-    <div className="z-10 flex min-h-[71px] flex-wrap items-center justify-between gap-3 border-b border-rule bg-wash px-5 py-3 lg:sticky lg:top-0 lg:pr-8">
+    <div
+      className={`top-0 z-10 flex min-h-[71px] items-center justify-between gap-3 border-b border-rule bg-wash px-5 py-3 lg:sticky lg:pr-8 ${pinned ? "sticky" : "flex-wrap"}`}
+    >
       {children}
     </div>
   );
