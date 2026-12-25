@@ -1,0 +1,44 @@
+{
+  "lufs": -14.03,
+  "ceilingDbtp": -2.9,
+  "offsetDb": 20.03,
+  "levelRatio": 0.45,
+  "anchor": -18,
+  "glueMaxDb": 2.75,
+  "limiterMaxDb": 3.48,
+  "bedGainDb": -12.34,
+  "grid": {
+    "fps": 60,
+    "bpm": 120,
+    "beat": 30,
+    "drop": 510,
+    "gate": 1182,
+    "end": 1230,
+    "frames": 1410,
+    "key": "D minor"
+  },
+  "kicks": [
+    510,
+    618,
+    660,
+    750,
+    798,
+    900,
+    990,
+    1098,
+    1140
+  ],
+  "sfxDynamicsDb": {
+    "land": -1.33,
+    "masuk": -0.19,
+    "angkat": 0,
+    "lembar": -2.83,
+    "mata": -1.28,
+    "jawab": -0.82,
+    "sumber": -0.93,
+    "rekap": -1.87,
+    "thump": 0,
+    "akhir": -0.73,
+    "tekan": 0
+  }
+}

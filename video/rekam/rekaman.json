@@ -1,0 +1,466 @@
+{
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "shots": {
+  "awal": "demo/awal.webp",
+  "dialog": "demo/dialog.webp",
+  "fileKosong": "demo/fileKosong.webp",
+  "fileDitarik": "demo/fileDitarik.webp",
+  "fileSiap": "demo/fileSiap.webp",
+  "persona": "demo/persona.webp",
+  "personaIsi": "demo/personaIsi.webp",
+  "modelBuka": "demo/modelBuka.webp",
+  "personaSimpan": "demo/personaSimpan.webp",
+  "playground": "demo/playground.webp",
+  "jamCari": "demo/jamCari.webp",
+  "jamSelesai": "demo/jamSelesai.webp",
+  "cabangCari": "demo/cabangCari.webp",
+  "cabangSelesai": "demo/cabangSelesai.webp",
+  "pasang": "demo/pasang.webp",
+  "pasangDomain": "demo/pasangDomain.webp",
+  "pasangSebelum": "demo/pasangSebelum.webp",
+  "pasangKode": "demo/pasangKode.webp",
+  "toko": "demo/toko.webp",
+  "tokoBuka": "demo/tokoBuka.webp",
+  "gayoCari": "demo/gayoCari.webp",
+  "gayoSelesai": "demo/gayoSelesai.webp",
+  "percakapan": "demo/percakapan.webp",
+  "ringkasan": "demo/ringkasan.webp"
+ },
+ "boxes": {
+  "projectBaru": {
+   "x": 1073.40625,
+   "y": 137,
+   "w": 166.59375,
+   "h": 48
+  },
+  "buatProject": {
+   "x": 726.28125,
+   "y": 460.75,
+   "w": 123.71875,
+   "h": 44
+  },
+  "barisFaq": {
+   "x": 312,
+   "y": 256.296875,
+   "w": 932,
+   "h": 64
+  },
+  "namaBot": {
+   "x": 336,
+   "y": 259,
+   "w": 720,
+   "h": 44
+  },
+  "peran": {
+   "x": 336,
+   "y": 353,
+   "w": 720,
+   "h": 144
+  },
+  "model": {
+   "x": 336,
+   "y": 579,
+   "w": 720,
+   "h": 44
+  },
+  "modelPilih": {
+   "x": 342,
+   "y": 229.625,
+   "w": 408,
+   "h": 58.375
+  },
+  "simpan": {
+   "x": 1104.25,
+   "y": 740,
+   "w": 115.75,
+   "h": 44
+  },
+  "composer": {
+   "x": 312,
+   "y": 637,
+   "w": 932,
+   "h": 124
+  },
+  "log": {
+   "x": 312,
+   "y": 270,
+   "w": 932,
+   "h": 367
+  },
+  "kirim": {
+   "x": 1160,
+   "y": 693,
+   "w": 40,
+   "h": 40
+  },
+  "domain": {
+   "x": 384,
+   "y": 500,
+   "w": 416,
+   "h": 44
+  },
+  "buatKode": {
+   "x": 384,
+   "y": 543,
+   "w": 230.921875,
+   "h": 44
+  },
+  "kode": {
+   "x": 384,
+   "y": 606,
+   "w": 416,
+   "h": 49.125
+  },
+  "salin": {
+   "x": 674.140625,
+   "y": 561,
+   "w": 117.859375,
+   "h": 36
+  },
+  "ikonChat": {
+   "x": 1202,
+   "y": 722,
+   "w": 58,
+   "h": 58
+  },
+  "panel": {
+   "x": 876,
+   "y": 88,
+   "w": 384,
+   "h": 620
+  }
+ },
+ "seqs": {
+  "namaProject": {
+   "box": {
+    "x": 394,
+    "y": 271,
+    "w": 481,
+    "h": 259
+   },
+   "frames": [
+    "demo/namaProject-000.webp",
+    "demo/namaProject-001.webp",
+    "demo/namaProject-002.webp",
+    "demo/namaProject-003.webp",
+    "demo/namaProject-004.webp",
+    "demo/namaProject-005.webp",
+    "demo/namaProject-006.webp",
+    "demo/namaProject-007.webp",
+    "demo/namaProject-008.webp",
+    "demo/namaProject-009.webp",
+    "demo/namaProject-010.webp",
+    "demo/namaProject-011.webp",
+    "demo/namaProject-012.webp",
+    "demo/namaProject-013.webp",
+    "demo/namaProject-014.webp",
+    "demo/namaProject-015.webp"
+   ]
+  },
+  "unggah": {
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 800
+   },
+   "frames": [
+    "demo/unggah-00.webp",
+    "demo/unggah-01.webp",
+    "demo/unggah-02.webp",
+    "demo/unggah-03.webp"
+   ]
+  },
+  "ketikNama": {
+   "box": {
+    "x": 312,
+    "y": 209,
+    "w": 933,
+    "h": 591
+   },
+   "frames": [
+    "demo/ketikNama-000.webp",
+    "demo/ketikNama-001.webp",
+    "demo/ketikNama-002.webp",
+    "demo/ketikNama-003.webp",
+    "demo/ketikNama-004.webp"
+   ]
+  },
+  "ketikPeran": {
+   "box": {
+    "x": 312,
+    "y": 209,
+    "w": 933,
+    "h": 591
+   },
+   "frames": [
+    "demo/ketikPeran-000.webp",
+    "demo/ketikPeran-001.webp",
+    "demo/ketikPeran-002.webp",
+    "demo/ketikPeran-003.webp",
+    "demo/ketikPeran-004.webp",
+    "demo/ketikPeran-005.webp",
+    "demo/ketikPeran-006.webp",
+    "demo/ketikPeran-007.webp",
+    "demo/ketikPeran-008.webp",
+    "demo/ketikPeran-009.webp",
+    "demo/ketikPeran-010.webp",
+    "demo/ketikPeran-011.webp",
+    "demo/ketikPeran-012.webp",
+    "demo/ketikPeran-013.webp",
+    "demo/ketikPeran-014.webp",
+    "demo/ketikPeran-015.webp",
+    "demo/ketikPeran-016.webp",
+    "demo/ketikPeran-017.webp",
+    "demo/ketikPeran-018.webp",
+    "demo/ketikPeran-019.webp",
+    "demo/ketikPeran-020.webp",
+    "demo/ketikPeran-021.webp",
+    "demo/ketikPeran-022.webp",
+    "demo/ketikPeran-023.webp",
+    "demo/ketikPeran-024.webp",
+    "demo/ketikPeran-025.webp",
+    "demo/ketikPeran-026.webp",
+    "demo/ketikPeran-027.webp",
+    "demo/ketikPeran-028.webp",
+    "demo/ketikPeran-029.webp",
+    "demo/ketikPeran-030.webp",
+    "demo/ketikPeran-031.webp",
+    "demo/ketikPeran-032.webp",
+    "demo/ketikPeran-033.webp",
+    "demo/ketikPeran-034.webp",
+    "demo/ketikPeran-035.webp",
+    "demo/ketikPeran-036.webp",
+    "demo/ketikPeran-037.webp",
+    "demo/ketikPeran-038.webp",
+    "demo/ketikPeran-039.webp",
+    "demo/ketikPeran-040.webp",
+    "demo/ketikPeran-041.webp",
+    "demo/ketikPeran-042.webp",
+    "demo/ketikPeran-043.webp",
+    "demo/ketikPeran-044.webp",
+    "demo/ketikPeran-045.webp",
+    "demo/ketikPeran-046.webp",
+    "demo/ketikPeran-047.webp",
+    "demo/ketikPeran-048.webp",
+    "demo/ketikPeran-049.webp",
+    "demo/ketikPeran-050.webp",
+    "demo/ketikPeran-051.webp"
+   ]
+  },
+  "jamKetik": {
+   "box": {
+    "x": 312,
+    "y": 637,
+    "w": 933,
+    "h": 125
+   },
+   "frames": [
+    "demo/jamKetik-000.webp",
+    "demo/jamKetik-001.webp",
+    "demo/jamKetik-002.webp",
+    "demo/jamKetik-003.webp",
+    "demo/jamKetik-004.webp",
+    "demo/jamKetik-005.webp",
+    "demo/jamKetik-006.webp",
+    "demo/jamKetik-007.webp",
+    "demo/jamKetik-008.webp",
+    "demo/jamKetik-009.webp",
+    "demo/jamKetik-010.webp",
+    "demo/jamKetik-011.webp",
+    "demo/jamKetik-012.webp",
+    "demo/jamKetik-013.webp",
+    "demo/jamKetik-014.webp",
+    "demo/jamKetik-015.webp",
+    "demo/jamKetik-016.webp",
+    "demo/jamKetik-017.webp",
+    "demo/jamKetik-018.webp",
+    "demo/jamKetik-019.webp",
+    "demo/jamKetik-020.webp",
+    "demo/jamKetik-021.webp",
+    "demo/jamKetik-022.webp",
+    "demo/jamKetik-023.webp",
+    "demo/jamKetik-024.webp",
+    "demo/jamKetik-025.webp",
+    "demo/jamKetik-026.webp",
+    "demo/jamKetik-027.webp",
+    "demo/jamKetik-028.webp"
+   ]
+  },
+  "jamJawab": {
+   "box": {
+    "x": 312,
+    "y": 270,
+    "w": 933,
+    "h": 368
+   },
+   "frames": [
+    "demo/jamJawab-000.webp",
+    "demo/jamJawab-001.webp",
+    "demo/jamJawab-002.webp",
+    "demo/jamJawab-003.webp",
+    "demo/jamJawab-004.webp",
+    "demo/jamJawab-005.webp",
+    "demo/jamJawab-006.webp",
+    "demo/jamJawab-007.webp",
+    "demo/jamJawab-008.webp",
+    "demo/jamJawab-009.webp",
+    "demo/jamJawab-010.webp",
+    "demo/jamJawab-011.webp",
+    "demo/jamJawab-012.webp",
+    "demo/jamJawab-013.webp",
+    "demo/jamJawab-014.webp",
+    "demo/jamJawab-015.webp",
+    "demo/jamJawab-016.webp"
+   ]
+  },
+  "cabangKetik": {
+   "box": {
+    "x": 312,
+    "y": 637,
+    "w": 933,
+    "h": 125
+   },
+   "frames": [
+    "demo/cabangKetik-000.webp",
+    "demo/cabangKetik-001.webp",
+    "demo/cabangKetik-002.webp",
+    "demo/cabangKetik-003.webp",
+    "demo/cabangKetik-004.webp",
+    "demo/cabangKetik-005.webp",
+    "demo/cabangKetik-006.webp",
+    "demo/cabangKetik-007.webp",
+    "demo/cabangKetik-008.webp",
+    "demo/cabangKetik-009.webp",
+    "demo/cabangKetik-010.webp",
+    "demo/cabangKetik-011.webp",
+    "demo/cabangKetik-012.webp",
+    "demo/cabangKetik-013.webp",
+    "demo/cabangKetik-014.webp",
+    "demo/cabangKetik-015.webp",
+    "demo/cabangKetik-016.webp",
+    "demo/cabangKetik-017.webp",
+    "demo/cabangKetik-018.webp",
+    "demo/cabangKetik-019.webp",
+    "demo/cabangKetik-020.webp",
+    "demo/cabangKetik-021.webp",
+    "demo/cabangKetik-022.webp"
+   ]
+  },
+  "cabangJawab": {
+   "box": {
+    "x": 312,
+    "y": 270,
+    "w": 933,
+    "h": 368
+   },
+   "frames": [
+    "demo/cabangJawab-000.webp",
+    "demo/cabangJawab-001.webp",
+    "demo/cabangJawab-002.webp",
+    "demo/cabangJawab-003.webp",
+    "demo/cabangJawab-004.webp",
+    "demo/cabangJawab-005.webp",
+    "demo/cabangJawab-006.webp",
+    "demo/cabangJawab-007.webp"
+   ]
+  },
+  "ketikDomain": {
+   "box": {
+    "x": 384,
+    "y": 474,
+    "w": 417,
+    "h": 164
+   },
+   "frames": [
+    "demo/ketikDomain-000.webp",
+    "demo/ketikDomain-001.webp",
+    "demo/ketikDomain-002.webp",
+    "demo/ketikDomain-003.webp",
+    "demo/ketikDomain-004.webp",
+    "demo/ketikDomain-005.webp",
+    "demo/ketikDomain-006.webp",
+    "demo/ketikDomain-007.webp",
+    "demo/ketikDomain-008.webp",
+    "demo/ketikDomain-009.webp",
+    "demo/ketikDomain-010.webp",
+    "demo/ketikDomain-011.webp",
+    "demo/ketikDomain-012.webp",
+    "demo/ketikDomain-013.webp",
+    "demo/ketikDomain-014.webp",
+    "demo/ketikDomain-015.webp",
+    "demo/ketikDomain-016.webp",
+    "demo/ketikDomain-017.webp",
+    "demo/ketikDomain-018.webp",
+    "demo/ketikDomain-019.webp",
+    "demo/ketikDomain-020.webp"
+   ]
+  },
+  "gayoKetik": {
+   "box": {
+    "x": 876,
+    "y": 642,
+    "w": 385,
+    "h": 67
+   },
+   "frames": [
+    "demo/gayoKetik-000.webp",
+    "demo/gayoKetik-001.webp",
+    "demo/gayoKetik-002.webp",
+    "demo/gayoKetik-003.webp",
+    "demo/gayoKetik-004.webp",
+    "demo/gayoKetik-005.webp",
+    "demo/gayoKetik-006.webp",
+    "demo/gayoKetik-007.webp",
+    "demo/gayoKetik-008.webp",
+    "demo/gayoKetik-009.webp",
+    "demo/gayoKetik-010.webp",
+    "demo/gayoKetik-011.webp",
+    "demo/gayoKetik-012.webp",
+    "demo/gayoKetik-013.webp",
+    "demo/gayoKetik-014.webp",
+    "demo/gayoKetik-015.webp",
+    "demo/gayoKetik-016.webp",
+    "demo/gayoKetik-017.webp",
+    "demo/gayoKetik-018.webp",
+    "demo/gayoKetik-019.webp",
+    "demo/gayoKetik-020.webp",
+    "demo/gayoKetik-021.webp",
+    "demo/gayoKetik-022.webp",
+    "demo/gayoKetik-023.webp",
+    "demo/gayoKetik-024.webp",
+    "demo/gayoKetik-025.webp",
+    "demo/gayoKetik-026.webp",
+    "demo/gayoKetik-027.webp"
+   ]
+  },
+  "gayoJawab": {
+   "box": {
+    "x": 876,
+    "y": 148,
+    "w": 385,
+    "h": 496
+   },
+   "frames": [
+    "demo/gayoJawab-000.webp",
+    "demo/gayoJawab-001.webp",
+    "demo/gayoJawab-002.webp",
+    "demo/gayoJawab-003.webp",
+    "demo/gayoJawab-004.webp",
+    "demo/gayoJawab-005.webp",
+    "demo/gayoJawab-006.webp",
+    "demo/gayoJawab-007.webp",
+    "demo/gayoJawab-008.webp",
+    "demo/gayoJawab-009.webp"
+   ]
+  }
+ },
+ "answers": {
+  "jam": "Kak, hari Minggu kedai buka pukul 08.00–23.00 1. Pesanan terakhir diterima 30 menit sebelum tutup 1.\n\n1\nfaq.md, FAQ Kopi Sinar Pagi > Jam buka kedai",
+  "cabang": "Maaf Kak, saya belum menemukan jawabannya.\n\nWhatsApp 0812-0000-1234\n\nJawabannya tidak ada di file project ini.",
+  "gayo": "Kak, Arabika Gayo kemasan 1 kilogram harganya Rp320.000 1.\n\nSumber"
+ }
+}

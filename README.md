@@ -61,6 +61,7 @@ Untuk memanggil API dari aplikasi sendiri, buka jalur **Ngoding sendiri** di men
 | `packages/core` | Database, pencarian, mesin chat, kuota, key |
 | `packages/widget` | Web component `<knobase-chat>` dan wrapper React |
 | `evals` | Dokumen dan pertanyaan contoh untuk mengukur mutu jawaban |
+| `video` | Video iklan dan demo dari Remotion, dipasang terpisah ([cara membuatnya](video/README.md)) |
 
 Keputusan desain ada di [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-knobase-design.md).
 
