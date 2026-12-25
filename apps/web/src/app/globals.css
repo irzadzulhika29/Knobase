@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/* Semua warna dan ukuran khas ada di sini. Acuan: ui-reference/dashboard.webp */
+@theme {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-canvas: #dde1e8;
+  --color-surface: #ffffff;
+  --color-rail: #fdfdfe;
+  --color-wash: #f7f8fa;
+  --color-ink: #12151c;
+  --color-soft: #434b5a;
+  --color-muted: #626b7c;
+  --color-line: #eceef2;
+  --color-rule: #b4b9c4;
+  --color-field: #8a93a3;
+
+  --color-accent: #1ec0da;
+  --color-accent-hover: #17aec7;
+  --color-on-accent: #04303a;
+  --color-accent-deep: #0b6f82;
+  --color-accent-soft: #e4f7fa;
+
+  --color-navy: #26368b;
+  --color-teal: #14838f;
+  --color-ok: #157347;
+  --color-warn: #8a5200;
+  --color-warn-soft: #fff4de;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdeeec;
+
+  --radius-panel: 28px;
+  --shadow-float: 0 12px 32px -8px rgb(18 21 28 / 0.22), 0 0 0 1px rgb(18 21 28 / 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-canvas);
+  }
+  body {
+    color: var(--color-ink);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  button,
+  a,
+  summary {
+    touch-action: manipulation;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-deep);
+    outline-offset: 2px;
+  }
+  /* Di bawah 16px, Safari di iPhone memperbesar halaman saat kolom difokuskan. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  @media (width >= 64rem) {
+    input,
+    textarea,
+    select {
+      font-size: 15px;
+    }
+  }
+  dialog::backdrop {
+    background: rgb(18 21 28 / 0.42);
+  }
+}
+
+@layer components {
+  /* Tabel lapang seperti di acuan. Di layar kecil setiap baris menjadi kartu dua baris. */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .data-table th {
+    padding: 0 1.25rem 0.7rem 0;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .data-table td {
+    height: 56px;
+    padding: 0.5rem 1.25rem 0.5rem 0;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-muted);
+  }
+  .data-table :is(th, td):first-child {
+    padding-left: 34px;
+  }
+  .data-table td:first-child {
+    color: var(--color-ink);
+  }
+  .data-table :is(th, td).actions {
+    width: 72px;
+    padding-right: 24px;
+    text-align: right;
+  }
+  .data-table tbody tr {
+    position: relative;
+  }
+  @media (hover: hover) {
+    .data-table tbody tr:hover td {
+      background: var(--color-wash);
+    }
+  }
+
+  @media (width < 48rem) {
+    .data-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .data-table tbody {
+      display: block;
+    }
+    .data-table tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 14px;
+      padding: 12px 8px 12px 20px;
+      border-top: 1px solid var(--color-line);
+    }
+    .data-table td,
+    .data-table td:first-child {
+      order: 3;
+      height: auto;
+      padding: 0;
+      border: 0;
+      font-size: 13px;
+    }
+    .data-table td:first-child {
+      order: 1;
+      flex: 1 1 calc(100% - 64px);
+      min-width: 0;
+      font-size: 15px;
+    }
+    .data-table td.actions {
+      order: 2;
+      width: 44px;
+      padding: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+  .animate-spin {
+    animation-duration: 2.5s;
+  }
+}

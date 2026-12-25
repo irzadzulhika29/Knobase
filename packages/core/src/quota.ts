@@ -1,6 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import type { Db } from "./db/client.ts";
-import { usagePeriod } from "./db/schema/index.ts";
+import { project, usageEvent, usagePeriod } from "./db/schema/index.ts";
 
 export const periodOf = (date: Date) => date.toISOString().slice(0, 7);
 
@@ -41,4 +41,19 @@ export async function getUsage(db: Db, workspaceId: string, { limit, now = new D
     .from(usagePeriod)
     .where(and(eq(usagePeriod.workspaceId, workspaceId), eq(usagePeriod.period, periodOf(now))));
   return row ?? { used: 0, limit };
+}
+
+const monthStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+export const nextReset = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+/** Pemakaian bulan berjalan per project, terbesar dulu. */
+export async function usageByProject(db: Db, workspaceId: string, now = new Date()) {
+  const credits = sql<number>`sum(${usageEvent.credits})::int`;
+  return db
+    .select({ projectId: project.id, name: project.name, replies: sql<number>`count(*)::int`, credits })
+    .from(usageEvent)
+    .innerJoin(project, eq(project.id, usageEvent.projectId))
+    .where(and(eq(usageEvent.workspaceId, workspaceId), gte(usageEvent.createdAt, monthStart(now))))
+    .groupBy(project.id)
+    .orderBy(desc(credits));
 }

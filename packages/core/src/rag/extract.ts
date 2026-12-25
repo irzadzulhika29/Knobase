@@ -14,7 +14,7 @@ export function detectKind(name: string, bytes: Uint8Array): FileKind {
   if (startsWith(bytes, "%PDF-")) return "pdf";
   if (startsWith(bytes, "PK") && Buffer.from(bytes).includes("word/document.xml")) return "docx";
   if ((ext === "txt" || ext === "md" || ext === "markdown") && !bytes.includes(0)) return ext === "txt" ? "txt" : "md";
-  throw new UserError("unsupported_type", "Format belum didukung. Gunakan PDF, DOCX, TXT, atau MD.");
+  throw new UserError("unsupported_type", "Isinya tidak dikenali. Gunakan file PDF, DOCX, TXT, atau MD.");
 }
 
 function decode(bytes: Uint8Array): string {

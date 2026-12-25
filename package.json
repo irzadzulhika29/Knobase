@@ -17,6 +17,7 @@
     "dev": "concurrently -k -n web,api,worker -c cyan,magenta,yellow \"npm run dev -w @knobase/web\" \"npm run dev -w @knobase/api\" \"npm run worker -w @knobase/api\"",
     "build": "npm run build -w @knobase/widget && npm run build -w @knobase/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "eval": "node --env-file=.env evals/run.ts",
     "test": "vitest run"
   },
   "devDependencies": {

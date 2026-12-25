@@ -1,0 +1,66 @@
+"use server";
+import { deleteDocument, retryDocument } from "@knobase/core/documents";
+import { UserError } from "@knobase/core/errors";
+import { createProject, deleteProject, updateProject } from "@knobase/core/projects";
+import { refresh } from "next/cache";
+import { services } from "./server";
+import { requireWorkspace } from "./session";
+
+export type Result<T = undefined> = { ok: true; data: T } | { ok: false; message: string };
+
+/** Galat yang memang untuk pengguna dikembalikan sebagai pesan; sisanya tetap menjadi galat server. */
+async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
+  try {
+    const data = await run();
+    refresh();
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof UserError) return { ok: false, message: error.message };
+    throw error;
+  }
+}
+
+const gone = () => new UserError("not_found", "Project ini sudah tidak ada.");
+
+export async function createProjectAction(name: string): Promise<Result<string>> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => (await createProject(services().db, workspaceId, { name: String(name) })).id);
+}
+
+export async function renameProjectAction(projectId: string, name: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (!(await updateProject(services().db, workspaceId, projectId, { name: String(name) }))) throw gone();
+    return undefined;
+  });
+}
+
+export async function deleteProjectAction(projectId: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  const { db, store } = services();
+  return attempt(async () => {
+    if (!(await deleteProject(db, workspaceId, projectId))) throw gone();
+    await store.delete(`${workspaceId}/${projectId}`);
+    return undefined;
+  });
+}
+
+const fileGone = () => new UserError("not_found", "File ini sudah tidak ada.");
+
+export async function deleteDocumentAction(projectId: string, documentId: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  const { db, store } = services();
+  return attempt(async () => {
+    if (!(await deleteDocument({ db, store }, workspaceId, projectId, documentId))) throw fileGone();
+    return undefined;
+  });
+}
+
+export async function retryDocumentAction(projectId: string, documentId: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  const { db, queue } = services();
+  return attempt(async () => {
+    if (!(await retryDocument({ db, queue: await queue() }, workspaceId, projectId, documentId))) throw fileGone();
+    return undefined;
+  });
+}

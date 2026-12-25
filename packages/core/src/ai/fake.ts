@@ -44,9 +44,11 @@ export const fakeChatModel: ChatModel = {
   async *stream({ system, messages, signal }) {
     const question = messages.at(-1)?.content ?? "";
     let best = { score: 0, text: "" };
-    for (const [, n, body] of system.matchAll(/<sumber nomor="(\d+)"[^>]*>\n([\s\S]*?)\n<\/sumber>/g)) {
+    for (const [, n, body] of system.matchAll(/<sumber nomor="(\d+)"[^\n]*>\n([\s\S]*?)\n<\/sumber>/g)) {
       for (const sentence of body!.split(/\n+|(?<=[.!?])\s+/)) {
-        const score = overlap(question, sentence);
+        const matches = overlap(question, sentence);
+        // Kalimat utuh lebih berguna daripada judul yang kebetulan memuat kata yang sama.
+        const score = matches && matches + (/[.!?]$/.test(sentence.trim()) ? 0.5 : 0);
         if (score > best.score) best = { score, text: `${sentence.trim()} [${n}]` };
       }
     }

@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { type ApiKeyKind, verifyApiKey } from "@knobase/core/api-keys";
 import type { Ai } from "@knobase/core/ai/types";
-import { chat, type ChatErrorCode, type ChatEvent } from "@knobase/core/chat/engine";
+import { chat, type ChatErrorCode } from "@knobase/core/chat/engine";
+import { encodeEvents, SSE_HEADERS } from "@knobase/core/chat/sse";
 import type { Db } from "@knobase/core/db/client";
 import type { MessageSource } from "@knobase/core/db/schema/index";
 import { getPersona } from "@knobase/core/personas";
@@ -39,11 +40,6 @@ const chatBody = z.object({
   conversationId: z.string().optional(),
   stream: z.boolean().default(true),
 });
-
-const sse = (event: ChatEvent) => {
-  const { type, ...data } = event;
-  return new TextEncoder().encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
-};
 
 export function createApp(deps: ApiDeps) {
   const { db } = deps;
@@ -169,20 +165,7 @@ export function createApp(deps: ApiDeps) {
         return error(c, 502, "provider_error", "Jawaban terputus.");
       }
 
-      const stream = new ReadableStream<Uint8Array>({
-        start: (controller) => controller.enqueue(sse(first.value as ChatEvent)),
-        async pull(controller) {
-          const next = await events.next();
-          if (next.done) controller.close();
-          else controller.enqueue(sse(next.value));
-        },
-        cancel: () => abort.abort(),
-      });
-      return c.body(stream, 200, {
-        "content-type": "text/event-stream; charset=utf-8",
-        "cache-control": "no-cache, no-transform",
-        "x-accel-buffering": "no",
-      });
+      return c.body(encodeEvents(first.value, events, () => abort.abort()), 200, SSE_HEADERS);
     },
   );
 
