@@ -201,6 +201,14 @@ test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chatbot yang menjawab dari file bisnismu");
   await expectAccessible(page);
 
+  const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+  const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+  expect(icons).toHaveLength(3);
+  for (const src of [...icons, ...manifest.icons.map((icon: { src: string }) => icon.src)]) {
+    const icon = await page.request.get(src);
+    expect(icon.headers()["content-type"], src).toMatch(/^image\//);
+  }
+
   await page.getByRole("tab", { name: "File" }).press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Persona" })).toBeFocused();
   for (const [tab, heading] of [
