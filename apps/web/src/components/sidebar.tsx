@@ -11,7 +11,7 @@ export function Sidebar({ projects, usage }: Props) {
     <div className="flex min-h-full flex-col pb-8">
       <SidebarNav projects={projects} />
       <div className="mt-9 px-9">
-        <p id="credit-label" className="text-[13px] text-muted">
+        <p className="text-[13px] text-muted">
           Kredit bulan ini
         </p>
         <p className="mt-0.5 text-[15px] tabular-nums">
@@ -19,7 +19,7 @@ export function Sidebar({ projects, usage }: Props) {
         </p>
         <div
           role="progressbar"
-          aria-labelledby="credit-label"
+          aria-label="Kredit bulan ini"
           aria-valuenow={usage.used}
           aria-valuemin={0}
           aria-valuemax={usage.limit}

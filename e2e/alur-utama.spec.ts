@@ -25,10 +25,18 @@ test.afterAll(() => {
 });
 
 async function expectAccessible(page: Page) {
+  // Next mengosongkan judul 10-30 md saat memperbarui halaman. Judul tetap wajib ada, tetapi dicek dengan menunggu.
+  await expect.soft(page).toHaveTitle(/\S/);
   // Aturan kontras WCAG 1.4.3 tidak berlaku untuk nama merek.
-  const axe = new AxeBuilder({ page }).exclude("[data-logotype]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);
+  const axe = new AxeBuilder({ page })
+    .exclude("[data-logotype]")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .disableRules("document-title");
   const { violations } = await axe.analyze();
-  expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
+  const found = violations.flatMap((v) =>
+    v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 200)} (${[...n.any, ...n.all, ...n.none].map((c) => c.message).join("; ")})`),
+  );
+  expect.soft(found).toEqual([]);
 }
 
 test("dari daftar sampai chat di website pelanggan", async ({ page, context }) => {
