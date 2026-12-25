@@ -7,7 +7,7 @@ import { chat, type ChatEvent, type ChatInput } from "../src/chat/engine.ts";
 import { buildPrompt } from "../src/chat/prompt.ts";
 import { encodeEvents } from "../src/chat/sse.ts";
 import { chunk, document, message, usageEvent } from "../src/db/schema/index.ts";
-import { getPersona, updatePersona } from "../src/personas.ts";
+import { getPersona, updateAnswerOptions, updatePersona } from "../src/personas.ts";
 import { createProject, updateProject } from "../src/projects.ts";
 import { getUsage, refundCredits, reserveCredits } from "../src/quota.ts";
 import { indexTag } from "../src/rag/ingest.ts";
@@ -147,8 +147,10 @@ describe("mesin chat", () => {
 
   test("sumber disembunyikan dari pengunjung bila pemilik mematikannya", async () => {
     const s = await setup();
-    const current = (await getPersona(db, s.workspaceId, s.projectId))!;
-    await updatePersona(db, s.workspaceId, s.projectId, { ...current, showSources: false });
+    const before = await getPersona(db, s.workspaceId, s.projectId);
+    const after = await updateAnswerOptions(db, s.workspaceId, s.projectId, { showSources: false });
+    expect(after).toEqual({ ...before, showSources: false, updatedAt: expect.any(Date) });
+    expect(await updateAnswerOptions(db, await newWorkspace(), s.projectId, { showSources: true })).toBeNull();
     const reply = await s.send("Berapa lama pengiriman ke Papua?");
     expect(reply.text).toBe("Pengiriman ke Papua memakan waktu 7 hari.");
     expect(reply.sources).toBeUndefined();

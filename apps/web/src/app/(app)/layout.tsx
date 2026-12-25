@@ -18,7 +18,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const sidebar = <Sidebar projects={projects.map(({ id, name }) => ({ id, name }))} usage={usage} />;
 
   return (
-    <div className="app-backdrop min-h-dvh p-3 sm:p-4 lg:p-6">
+    <div className="app-shell min-h-dvh p-3 sm:p-4 lg:p-6">
+      <div aria-hidden="true" className="app-cover" />
       <a
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2"
@@ -26,7 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         Lewati menu
       </a>
       <div className="mx-auto flex max-w-[1560px] items-start gap-6">
-        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-[264px] shrink-0 flex-col overflow-y-auto overscroll-contain rounded-card bg-surface shadow-card lg:flex">
+        <aside className="sticky top-6 z-30 hidden h-[calc(100dvh-3rem)] w-[264px] shrink-0 flex-col overflow-y-auto overscroll-contain rounded-card bg-surface shadow-card lg:flex">
           <div className="flex h-[84px] shrink-0 items-center px-5">
             <Link href="/ringkasan" className="rounded-xl">
               <Logo />

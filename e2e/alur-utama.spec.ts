@@ -96,6 +96,23 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await picker.click();
     await expect(page.getByRole("button", { name: /^Qwen3\.8 Flash/ })).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Atur hasil jawaban" }).click();
+    const toggle = page.getByRole("switch", { name: "Tampilkan sumber jawaban" });
+    await expect(toggle).toBeChecked();
+    await expectAccessible(page);
+    await toggle.click();
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await input.fill("Boleh bawa kucing ke kedai?");
+    await input.press("Enter");
+    await expect(log).toContainText("teras");
+    await expect(page.getByText("3 / 500").filter({ visible: true })).toBeVisible();
+    await expect(log.getByRole("list", { name: "Sumber jawaban" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Atur hasil jawaban" }).click();
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await page.waitForLoadState("networkidle");
   });
 
   await test.step("domain dan key menghasilkan kode pemasangan", async () => {
@@ -161,7 +178,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     const main = page.getByRole("main");
     await expect(main.getByRole("link", { name: /Boleh bawa kucing ke kedai\?.*Website/ })).toBeVisible();
     await expect(main.getByRole("link", { name: /faq\.md.*siap/ })).toBeVisible();
-    await expect(main.getByRole("row").last()).toHaveText(/\S+23$/);
+    await expect(main.getByRole("row").last()).toHaveText(/\S+34$/);
     await expectAccessible(page);
 
     const search = page.getByLabel("Cari project");

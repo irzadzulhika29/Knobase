@@ -41,7 +41,7 @@ export function ActivityChart({ days }: { days: DayCount[] }) {
         <Key className="size-3 rounded-[4px] bg-sky">Percakapan</Key>
         <Key className="h-0.5 w-4 rounded-full bg-chart-line">Balasan bot</Key>
       </ul>
-      <div aria-hidden="true" className="flex h-64 gap-3 pb-7 sm:h-72">
+      <div aria-hidden="true" className="flex h-60 gap-3 pb-7">
         <ol className="flex w-8 shrink-0 flex-col justify-between text-right text-[13px] leading-none text-muted tabular-nums">
           {Array.from({ length: STEPS + 1 }, (_, i) => (
             <li key={i} className="-my-1.5">

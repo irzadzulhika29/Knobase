@@ -58,7 +58,7 @@ export function TopBar({ name, email, sidebar }: { name: string; email: string; 
   useEffect(() => drawer.current?.close(), [pathname]);
 
   return (
-    <header className="flex h-[68px] shrink-0 items-center gap-2 rounded-full bg-surface/75 px-2.5 shadow-card sm:gap-3">
+    <header data-sticky className="sticky top-3 z-30 flex h-[68px] shrink-0 items-center gap-2 rounded-full bg-surface/75 px-2.5 shadow-card sm:top-4 sm:gap-3 lg:top-6">
       <IconButton icon={MenuIcon} label="Buka menu" onClick={() => drawer.current?.showModal()} className="rounded-full! lg:hidden" />
       <ProjectSearch key={onList ? "daftar" : "lain"} live={onList} />
       <Menu

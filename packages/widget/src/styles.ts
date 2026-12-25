@@ -61,6 +61,9 @@ header button { display: grid; place-items: center; width: 40px; height: 40px; b
 header button:focus-visible { outline-color: currentColor; outline-offset: -3px; }
 
 .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.log::-webkit-scrollbar { width: 11px; }
+.log::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: rgb(0 0 0 / .22) padding-box; }
+.log::-webkit-scrollbar-thumb:hover { background-color: rgb(0 0 0 / .4); }
 .log:focus-visible { outline-offset: -3px; }
 .bubble { width: fit-content; max-width: 88%; padding: 10px 14px; border-radius: 16px; overflow-wrap: anywhere; }
 .bot { background: #f1f3f6; border-bottom-left-radius: 5px; }

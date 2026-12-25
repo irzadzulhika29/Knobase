@@ -3,8 +3,9 @@ import type { PersonaInput } from "@knobase/core/personas";
 import { Plus, Save, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
+import { AnswerFields } from "@/components/answer-fields";
 import { ChatPanel } from "@/components/chat-panel";
-import { controlClass, SelectField, TextArea, TextField } from "@/components/field";
+import { controlClass, TextArea, TextField } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { Card } from "@/components/card";
 import { PageHeader, SheetBody } from "@/components/sheet";
@@ -62,27 +63,13 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
                 placeholder="Contoh: Kamu staf layanan pelanggan Kopi Sinar Pagi. Sapa pelanggan dengan Kak. Bila ditanya rekomendasi, tanyakan dulu alat seduhnya."
                 hint="Tulis seperti memberi arahan ke karyawan baru."
               />
-              <div className="grid gap-6 sm:grid-cols-3">
-                <SelectField label="Gaya bahasa" value={form.tone} onChange={(e) => set("tone", e.target.value as PersonaInput["tone"])}>
-                  <option value="ramah">Ramah</option>
-                  <option value="formal">Formal</option>
-                  <option value="santai">Santai</option>
-                </SelectField>
-                <SelectField
-                  label="Panjang jawaban"
-                  value={form.answerLength}
-                  onChange={(e) => set("answerLength", e.target.value as PersonaInput["answerLength"])}
-                >
-                  <option value="ringkas">Ringkas</option>
-                  <option value="sedang">Sedang</option>
-                  <option value="lengkap">Lengkap</option>
-                </SelectField>
-                <SelectField label="Bahasa" value={form.language} onChange={(e) => set("language", e.target.value as PersonaInput["language"])}>
-                  <option value="ikuti">Ikuti penanya</option>
-                  <option value="id">Indonesia</option>
-                  <option value="en">Inggris</option>
-                </SelectField>
-              </div>
+              <fieldset className="rounded-2xl p-5 ring-1 ring-line ring-inset">
+                <legend className="sr-only">Hasil jawaban</legend>
+                <h2 aria-hidden="true" className="mb-4 font-display text-lg font-bold">
+                  Hasil jawaban
+                </h2>
+                <AnswerFields value={form} onChange={(change) => setForm((old) => ({ ...old, ...change }))} className="sm:grid-cols-3" />
+              </fieldset>
               <TextArea
                 label="Sapaan awal"
                 value={form.greeting}
@@ -140,18 +127,6 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
                 placeholder="WhatsApp 0812-0000-1234"
                 hint="Opsional. Ditambahkan di bawah kalimat saat tidak tahu."
               />
-              <label className="flex cursor-pointer gap-3">
-                <input
-                  type="checkbox"
-                  checked={form.showSources}
-                  onChange={(e) => set("showSources", e.target.checked)}
-                  className="mt-0.5 size-[18px] shrink-0 accent-accent-deep"
-                />
-                <span>
-                  <span className="font-medium">Tampilkan sumber jawaban</span>
-                  <span className="block text-[13px] text-muted">Pelanggan bisa melihat nama file yang menjadi dasar jawaban.</span>
-                </span>
-              </label>
             </SheetBody>
             <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-card border-t border-line bg-surface px-5 py-4 md:px-6">
               <p role="status" className="text-sm text-muted">
@@ -163,7 +138,7 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
             </div>
           </Card>
         </form>
-        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-[380px] shrink-0 2xl:flex">
+        <aside className="sticky top-29 hidden h-[calc(100dvh-8.75rem)] w-[380px] shrink-0 2xl:flex">
           <ChatPanel
             projectId={projectId}
             botName={saved.botName}

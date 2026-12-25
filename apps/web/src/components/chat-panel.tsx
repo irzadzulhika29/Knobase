@@ -4,7 +4,7 @@ import { decodeEvents } from "@knobase/core/chat/sse";
 import type { MessageSource } from "@knobase/core/db/schema/index";
 import { ArrowUp, RotateCcw, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useRef, useState } from "react";
 import { BotBubble, UnansweredNote, UserBubble } from "./bubble";
 import { IconButton } from "./button";
 import { Markdown } from "./markdown";
@@ -26,18 +26,28 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, too
   const [busy, setBusy] = useState(false);
   const abort = useRef<AbortController>(null);
   const log = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const lastTop = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
+    if (follow.current) log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [turns, error]);
+
+  /** Menggulir ke atas menghentikan ikutan jawaban; kembali ke bawah menyambungnya lagi. */
+  function onScroll({ currentTarget: { scrollTop, scrollHeight, clientHeight } }: UIEvent<HTMLDivElement>) {
+    if (scrollHeight - scrollTop - clientHeight < 48) follow.current = true;
+    else if (scrollTop < lastTop.current) follow.current = false;
+    lastTop.current = scrollTop;
+  }
 
   async function ask(question: string) {
     const message = question.trim();
     if (!message || busy) return;
     const controller = new AbortController();
     abort.current = controller;
+    follow.current = true;
     setBusy(true);
     setError(undefined);
     setDraft("");
@@ -107,7 +117,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, too
         <IconButton icon={RotateCcw} label="Mulai percakapan baru" onClick={reset} disabled={turns.length === 0} />
       </header>
       {note}
-      <div ref={log} role="log" aria-live="polite" aria-busy={busy} tabIndex={0} className="grow overflow-y-auto overscroll-contain px-5 py-5">
+      <div ref={log} onScroll={onScroll} role="log" aria-live="polite" aria-busy={busy} tabIndex={0} className="grow scroll-smooth overflow-y-auto overscroll-contain px-5 py-5">
         <div className={`${column} space-y-4`}>
           <BotBubble>{greeting}</BotBubble>
           {turns.length === 0 && suggestions.length > 0 && (

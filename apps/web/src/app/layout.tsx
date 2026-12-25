@@ -15,7 +15,7 @@ export const viewport: Viewport = { themeColor: "#edefed", viewportFit: "cover",
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" className={`${inter.variable} ${schibsted.variable}`}>
+    <html lang="id" data-scroll-behavior="smooth" className={`${inter.variable} ${schibsted.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

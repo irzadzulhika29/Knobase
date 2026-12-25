@@ -27,6 +27,10 @@ export const personaInput = z.object({
 });
 export type PersonaInput = z.infer<typeof personaInput>;
 
+/** Bagian persona yang juga bisa diubah langsung dari playground. */
+export const answerOptions = personaInput.pick({ tone: true, answerLength: true, language: true, showSources: true });
+export type AnswerOptions = z.infer<typeof answerOptions>;
+
 const owned = (workspaceId: string, projectId: string) =>
   and(eq(persona.projectId, projectId), eq(persona.workspaceId, workspaceId));
 
@@ -36,9 +40,15 @@ export async function getPersona(db: Db, workspaceId: string, projectId: string)
   return row ?? null;
 }
 
-export async function updatePersona(db: Db, workspaceId: string, projectId: string, input: PersonaInput) {
+export const updatePersona = (db: Db, workspaceId: string, projectId: string, input: PersonaInput) =>
+  save(db, workspaceId, projectId, personaInput, input);
+
+export const updateAnswerOptions = (db: Db, workspaceId: string, projectId: string, input: Partial<AnswerOptions>) =>
+  save(db, workspaceId, projectId, answerOptions.partial(), input);
+
+async function save(db: Db, workspaceId: string, projectId: string, schema: z.ZodType<Partial<PersonaInput>>, input: unknown) {
   if (!isUuid(projectId)) return null;
-  const parsed = personaInput.safeParse(input);
+  const parsed = schema.safeParse(input);
   if (!parsed.success) throw new UserError("invalid_persona", parsed.error.issues[0]!.message);
   const [row] = await db
     .update(persona)

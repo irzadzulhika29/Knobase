@@ -54,9 +54,41 @@
 
 @layer base {
   html {
+    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     background: var(--color-canvas);
+  }
+  /* Lebar isi tidak bergeser saat berpindah antara halaman pendek dan panjang. */
+  html:has(.app-shell) {
+    --backdrop:
+      radial-gradient(38rem 26rem at 88% 8rem, rgb(204 252 164 / 0.55), transparent 70%) 0 0 / 100vw 100lvh no-repeat,
+      radial-gradient(60rem 40rem at 62% 50rem, rgb(51 136 255 / 0.07), transparent 72%) 0 0 / 100vw 100lvh no-repeat,
+      radial-gradient(26rem 30rem at 4% 40rem, rgb(86 225 108 / 0.14), transparent 70%) 0 0 / 100vw 100lvh no-repeat,
+      var(--color-canvas);
+    scrollbar-gutter: stable;
+    /* Mengisi jalur scrollbar, yang tidak terjangkau lapisan latar dashboard. */
+    background: var(--backdrop);
+    background-attachment: fixed;
+  }
+  /* Scrollbar tipis tanpa jalur dan panah. Firefox hanya mengenal dua properti standarnya. */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background: rgb(0 38 29 / 0.22) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(0 38 29 / 0.42);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(0 38 29 / 0.3) transparent;
+    }
   }
   body {
     color: var(--color-ink);
@@ -166,12 +198,71 @@
   .accordion[open]::details-content {
     height: auto;
   }
-  .app-backdrop {
-    background:
-      radial-gradient(38rem 26rem at 88% 8rem, rgb(204 252 164 / 0.55), transparent 70%),
-      radial-gradient(60rem 40rem at 62% 50rem, rgb(51 136 255 / 0.07), transparent 72%),
-      radial-gradient(26rem 30rem at 4% 40rem, rgb(86 225 108 / 0.14), transparent 70%),
-      var(--color-canvas);
+  /*
+   * Latar dashboard diam di tempat. Isi halaman menghilang tepat di garis bawah header: di atas garis itu
+   * ada penutup berlatar sama persis, sehingga yang tampak hanya latarnya.
+   */
+  .app-shell {
+    --inset: 0.75rem;
+  }
+  @media (width >= 40rem) {
+    .app-shell {
+      --inset: 1rem;
+    }
+  }
+  @media (width >= 64rem) {
+    .app-shell {
+      --inset: 1.5rem;
+    }
+  }
+  .app-shell::before,
+  .app-cover {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: var(--backdrop);
+  }
+  .app-shell::before {
+    content: "";
+    z-index: -1;
+  }
+  .app-cover {
+    bottom: auto;
+    z-index: 20;
+    height: calc(var(--inset) + 68px + 10px);
+    mask-image: linear-gradient(to top, transparent, black 10px);
+  }
+
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    flex-shrink: 0;
+    appearance: none;
+    cursor: pointer;
+    border-radius: 99px;
+    background: var(--color-field);
+    transition: background-color 180ms;
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: 20px;
+    border-radius: 99px;
+    background: var(--color-surface);
+    transition: translate 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .switch:checked {
+    background: var(--color-accent-deep);
+  }
+  .switch:checked::before {
+    translate: 18px;
+  }
+  @media (forced-colors: active) {
+    .switch {
+      appearance: auto;
+    }
   }
 
   /* Di layar kecil setiap baris menjadi kartu dua baris. */

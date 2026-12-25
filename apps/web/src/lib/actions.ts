@@ -3,7 +3,7 @@ import { findModel, isAvailable } from "@knobase/core/ai/catalog";
 import { type ApiKeyKind, createApiKey, revokeApiKey, setAllowedOrigins } from "@knobase/core/api-keys";
 import { deleteDocument, retryDocument } from "@knobase/core/documents";
 import { UserError } from "@knobase/core/errors";
-import { type PersonaInput, updatePersona } from "@knobase/core/personas";
+import { type AnswerOptions, type PersonaInput, updateAnswerOptions, updatePersona } from "@knobase/core/personas";
 import { createProject, deleteProject, updateProject } from "@knobase/core/projects";
 import { refresh } from "next/cache";
 import { services } from "./server";
@@ -71,6 +71,14 @@ export async function savePersonaAction(projectId: string, input: PersonaInput):
   const { workspaceId } = await requireWorkspace();
   return attempt(async () => {
     if (!(await updatePersona(services().db, workspaceId, projectId, input))) throw gone();
+    return undefined;
+  });
+}
+
+export async function saveAnswerOptionsAction(projectId: string, change: Partial<AnswerOptions>): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    if (!(await updateAnswerOptions(services().db, workspaceId, projectId, change))) throw gone();
     return undefined;
   });
 }
