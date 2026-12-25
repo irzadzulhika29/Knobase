@@ -40,6 +40,9 @@ export default async function ConversationPage({ params }: PageProps<"/projects/
                     <Markdown>{message.content}</Markdown>
                     {message.sources && <Sources sources={message.sources} />}
                     {message.answered === false && <UnansweredNote />}
+                    {message.answered === null && (
+                      <p className="mt-2 border-t border-line pt-2 text-[13px] text-muted">Pengunjung pergi sebelum jawaban selesai.</p>
+                    )}
                   </BotBubble>
                 )}
               </li>

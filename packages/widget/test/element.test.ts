@@ -77,6 +77,20 @@ it("memulihkan percakapan setelah pindah halaman", async () => {
   expect([...second.root.querySelectorAll(".bubble")].map((b) => b.className)).toEqual(["bubble bot", "bubble user", "bubble bot"]);
 });
 
+it("tidak kehilangan pertanyaan dan jawaban separuh jalan saat halaman ditinggalkan", async () => {
+  const first = await mount();
+  async function* stuck(): AsyncGenerator<ChatEvent> {
+    await new Promise(() => {});
+  }
+  replies = [() => new Response(encodeEvents({ type: "delta", text: "Kami buka" }, stuck(), () => {}))];
+  void first.ask("Jam buka?");
+  await vi.waitUntil(() => [...first.root.querySelectorAll(".bot")].at(-1)?.textContent === "Kami buka");
+  window.dispatchEvent(new Event("pagehide"));
+  first.element.remove();
+  const second = await mount();
+  expect([...second.root.querySelectorAll(".bubble")].map((b) => b.textContent)).toEqual(["Halo!", "Jam buka?", "Kami buka"]);
+});
+
 it("memulai percakapan baru bila yang lama sudah dihapus pemiliknya", async () => {
   sessionStorage.setItem("knobase:p1", JSON.stringify({ conversationId: "hilang", turns: [{ role: "user", text: "Hai" }] }));
   const { $, ask } = await mount();

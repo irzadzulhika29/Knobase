@@ -22,7 +22,11 @@ export function encodeEvents(first: ChatEvent, rest: AsyncGenerator<ChatEvent>, 
       if (next.done) controller.close();
       else controller.enqueue(encodeEvent(next.value));
     },
-    cancel: onCancel,
+    cancel() {
+      onCancel();
+      // Generator yang sedang berhenti di yield tidak melihat sinyal abort; ini yang menjalankan blok finally-nya.
+      rest.return(undefined).catch((error) => console.error("[chat] gagal mencatat percakapan yang ditinggalkan:", error));
+    },
   });
 }
 

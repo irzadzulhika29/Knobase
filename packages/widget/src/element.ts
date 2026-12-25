@@ -100,8 +100,10 @@ export class KnobaseChatElement extends HTMLElement {
     const saved = storage.read(storageKey);
     let { turns, conversationId } = saved;
     let running: AbortController | undefined;
+    /** Jawaban yang sedang mengalir. Belum masuk `turns` sampai selesai. */
+    let partial: Turn | undefined;
 
-    const save = () => storage.write(storageKey, { conversationId, turns });
+    const save = () => storage.write(storageKey, { conversationId, turns: partial?.text ? [...turns, partial] : turns });
     const sync = () => {
       send.disabled = Boolean(running) || !input.value.trim();
       restart.disabled = turns.length === 0;
@@ -150,6 +152,8 @@ export class KnobaseChatElement extends HTMLElement {
       const user: Turn = { role: "user", text: question };
       const reply: Turn = { role: "assistant", text: "" };
       turns = [...turns, user];
+      partial = reply;
+      save();
       addBubble(user);
       const bubble = addBubble(reply);
       toBottom();
@@ -186,7 +190,7 @@ export class KnobaseChatElement extends HTMLElement {
         failure = error instanceof ApiError ? error.message : "Koneksi terputus. Periksa internetmu, lalu kirim lagi.";
       } finally {
         cancelAnimationFrame(frame);
-        if (running === mine) running = undefined;
+        if (running === mine) running = partial = undefined;
       }
       paint();
       if (reply.text) turns = [...turns, reply];
@@ -234,7 +238,7 @@ export class KnobaseChatElement extends HTMLElement {
     });
     restart.addEventListener("click", () => {
       running?.abort();
-      running = undefined;
+      running = partial = undefined;
       turns = [];
       conversationId = undefined;
       save();
@@ -254,6 +258,8 @@ export class KnobaseChatElement extends HTMLElement {
       input.value = "";
       void ask(text);
     });
+
+    window.addEventListener("pagehide", save, { signal: life });
 
     labelClosed();
     draw();

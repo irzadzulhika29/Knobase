@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fakeChatModel, fakeEmbedder, fakeReranker } from "../src/ai/fake.ts";
 import type { Ai, ChatModel } from "../src/ai/types.ts";
 import { AnswerFilter } from "../src/chat/answer-filter.ts";
 import { chat, type ChatEvent, type ChatInput } from "../src/chat/engine.ts";
 import { buildPrompt } from "../src/chat/prompt.ts";
+import { encodeEvents } from "../src/chat/sse.ts";
 import { chunk, document, message, usageEvent } from "../src/db/schema/index.ts";
 import { getPersona, updatePersona } from "../src/personas.ts";
 import { createProject, updateProject } from "../src/projects.ts";
@@ -100,10 +101,11 @@ describe("mesin chat", () => {
       embedding: embedding!,
       embeddingModel: fakeEmbedder.model,
     });
+    const start = (text: string, extra: Partial<ChatInput> = {}) =>
+      chat({ db, ai: aiWith(model), monthlyCredits }, { workspaceId, projectId, channel: "web", message: text, ...extra });
     const send = async (text: string, extra: Partial<ChatInput> = {}) => {
       const events: ChatEvent[] = [];
-      const input: ChatInput = { workspaceId, projectId, channel: "web", message: text, ...extra };
-      for await (const e of chat({ db, ai: aiWith(model), monthlyCredits }, input)) events.push(e);
+      for await (const e of start(text, extra)) events.push(e);
       return {
         events,
         text: events.map((e) => (e.type === "delta" ? e.text : "")).join(""),
@@ -112,7 +114,7 @@ describe("mesin chat", () => {
       };
     };
     const used = async () => (await getUsage(db, workspaceId, { limit: monthlyCredits })).used;
-    return { workspaceId, projectId, send, used };
+    return { workspaceId, projectId, start, send, used };
   }
 
   test("menjawab dengan sumber, menyimpan percakapan, dan mencatat pemakaian", async () => {
@@ -214,6 +216,31 @@ describe("mesin chat", () => {
     expect((await s.send("Halo", { signal: AbortSignal.abort() })).events).toEqual([]);
     expect(calls).toBe(0);
     expect(await s.used()).toBe(0);
+  });
+
+  test.each(["menunggu model", "menunggu pembaca"])("pengunjung pergi di tengah jawaban saat %s: bagian yang sempat tampil tetap tercatat", async (state) => {
+    const s = await setup({
+      async *stream({ signal }) {
+        yield { type: "text", text: "Kami buka" };
+        if (state === "menunggu model") await new Promise((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
+        yield { type: "text", text: " setiap hari" };
+        yield { type: "text", text: " sampai malam" };
+      },
+    });
+    const controller = new AbortController();
+    const events = s.start("Jam buka?", { signal: controller.signal });
+    const first = await events.next();
+    const reader = encodeEvents(first.value!, events, () => controller.abort()).getReader();
+    await reader.read();
+    await reader.cancel();
+    const rows = () => db.select().from(message).where(eq(message.workspaceId, s.workspaceId)).orderBy(message.createdAt);
+    await vi.waitUntil(async () => (await rows()).length === 2);
+    expect(await rows()).toMatchObject([
+      { role: "user", content: "Jam buka?" },
+      { role: "assistant", content: expect.stringMatching(/^Kami buka/), answered: null },
+    ]);
+    expect(await db.select().from(usageEvent).where(eq(usageEvent.workspaceId, s.workspaceId))).toHaveLength(1);
+    expect(await s.used()).toBe(1);
   });
 
   test("bobot kredit mengikuti model project", async () => {

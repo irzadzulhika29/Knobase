@@ -129,8 +129,32 @@ export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInp
 
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
+  const conversationId = input.conversationId ?? randomUUID();
+  const usage = { inputTokens: 0, outputTokens: 0 };
+  let answer = "";
+  let sources: MessageSource[] = [];
   // Kredit dikembalikan kecuali jawabannya selesai, atau pengguna sendiri yang memutus setelah jawaban mengalir.
   let keepCredits = false;
+  let recorded = false;
+
+  /** `answered` null berarti pengunjung pergi sebelum jawabannya selesai. */
+  async function record(answered: boolean | null) {
+    const finishedAt = new Date();
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(conversation)
+        .values({ id: conversationId, workspaceId, projectId, channel: input.channel, lastMessageAt: finishedAt })
+        .onConflictDoUpdate({ target: conversation.id, set: { lastMessageAt: finishedAt } });
+      const shared = { workspaceId, conversationId };
+      await tx.insert(message).values([
+        { ...shared, role: "user", content: question, createdAt: startedAt },
+        { ...shared, role: "assistant", content: answer, sources, answered, model: project!.chatModel, createdAt: finishedAt },
+      ]);
+      await tx.insert(usageEvent).values({ workspaceId, projectId, model: project!.chatModel, credits, ...usage });
+    });
+    recorded = true;
+  }
+
   try {
     const rewritten = await standaloneQuestion(model, history, question, signal);
     const chunks = await retrieve({ db, ai }, { workspaceId, projectId, query: rewritten.query });
@@ -138,8 +162,8 @@ export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInp
     signal.throwIfAborted();
 
     const filter = new AnswerFilter(chunks.length, { showCitations: persona.showSources });
-    const usage = { inputTokens: rewritten.inputTokens, outputTokens: rewritten.outputTokens };
-    let answer = "";
+    usage.inputTokens += rewritten.inputTokens;
+    usage.outputTokens += rewritten.outputTokens;
     const emit = (text: string): ChatEvent[] => {
       // Spasi di awal jawaban tidak berguna dan membuat gelembung chat tampak kosong.
       const visible = answer ? text : text.trimStart();
@@ -164,35 +188,14 @@ export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInp
     const answered = !filter.noAnswer && answer !== "";
     if (!answered) yield* emit(`${answer ? "\n\n" : ""}${fallbackText(persona)}`);
 
-    const sources = [...filter.cited]
+    sources = [...filter.cited]
       .sort((a, b) => a - b)
       .map((n): MessageSource => {
         const { documentName, heading, page } = chunks[n - 1]!;
         return { n, documentName, heading, page };
       });
 
-    const conversationId = input.conversationId ?? randomUUID();
-    const finishedAt = new Date();
-    await db.transaction(async (tx) => {
-      await tx
-        .insert(conversation)
-        .values({ id: conversationId, workspaceId, projectId, channel: input.channel, lastMessageAt: finishedAt })
-        .onConflictDoUpdate({ target: conversation.id, set: { lastMessageAt: finishedAt } });
-      await tx.insert(message).values([
-        { workspaceId, conversationId, role: "user", content: question, createdAt: startedAt },
-        {
-          workspaceId,
-          conversationId,
-          role: "assistant",
-          content: answer,
-          sources,
-          answered,
-          model: project.chatModel,
-          createdAt: finishedAt,
-        },
-      ]);
-      await tx.insert(usageEvent).values({ workspaceId, projectId, model: project.chatModel, credits, ...usage });
-    });
+    await record(answered);
     keepCredits = true;
 
     if (persona.showSources && sources.length) yield { type: "sources", sources };
@@ -204,5 +207,6 @@ export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInp
     yield fail("provider_error", "Maaf, jawaban gagal dibuat. Coba kirim lagi sebentar lagi.");
   } finally {
     if (!keepCredits) await refundCredits(db, workspaceId, credits, startedAt);
+    else if (!recorded) await record(null);
   }
 }

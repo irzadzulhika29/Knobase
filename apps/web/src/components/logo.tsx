@@ -6,7 +6,7 @@ export function Logo() {
         <path d="M12 7.5h10A5.5 5.5 0 0 1 27.5 13v5a5.5 5.5 0 0 1-5.5 5.5h-6.5L10 27.5v-4.37A5.5 5.5 0 0 1 6.5 18v-5A5.5 5.5 0 0 1 12 7.5z" className="fill-white" />
         <path d="M12 13.3h10M12 17.7h6" className="stroke-on-accent" strokeWidth="2.4" strokeLinecap="round" />
       </svg>
-      <span className="text-xl font-semibold tracking-[-0.01em] text-accent">Knobase</span>
+      <span data-logotype className="text-xl font-semibold tracking-[-0.01em] text-accent">Knobase</span>
     </span>
   );
 }
