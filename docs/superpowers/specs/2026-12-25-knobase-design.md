@@ -111,39 +111,31 @@ import { KnobaseChat } from "@knobase/widget/react";
 - Menghapus file atau project ikut menghapus potongan, embedding, dan file aslinya lewat job yang dicoba ulang.
 - Semua tabel memakai RLS tanpa policy, jadi Data API publik Supabase tidak bisa membacanya.
 
-## Tampilan dashboard
+## Tampilan
 
-Acuan gaya: `ui-reference/dashboard.webp`. Yang diikuti tata letak dan rasanya; logo dan nama tetap milik Knobase.
+Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu putih mengambang, sidebar terpisah, kartu statistik). Warna dan susunan halaman depan mengikuti drime.cloud. Logo, nama, teks, dan gambar tetap milik Knobase.
 
 ```
-┌ latar abu kebiruan ──────────────────────────────────────────────┐
-│ ╭──────────────────────────────────────────────────────────────╮ │
-│ │ ◧ Knobase                 Pengaturan ⚙  Bantuan ?   Nama (o)⌄ │ │
-│ │ Project: Toko A ⌄  │ [↥ Unggah]                 [ Cari file ] │ │
-│ │ ▣ File             │ ─────────────────────────────────────── │ │
-│ │ ☺ Persona          │ Semua File                              │ │
-│ │ ▷ Playground       │ Nama        Status    Tanggal    Ukuran │ │
-│ │ ⇄ Channel          │ faq.pdf     Siap      25/12/26   1,2 MB … │
-│ │ ✉ Percakapan       │ katalog.docx Diproses 25/12/26   3,0 MB … │
-│ │ ⚿ API & Pemasangan │ scan.pdf    Gagal     25/12/26   8,1 MB … │
-│ │                    │                                         │ │
-│ │ Kredit bulan ini   │                                         │ │
-│ │ 320 / 500  ▬▬▬──   │                                         │ │
-│ │ ┌ Paketmu ───────┐ │                                         │ │
-│ │ │ Gratis         │ │                                         │ │
-│ │ │ [Pemakaian]    │ │                                         │ │
-│ │ └────────────────┘ │                                         │ │
-│ ╰──────────────────────────────────────────────────────────────╯ │
+┌ latar abu muda dengan cahaya hijau lembut ───────────────────────┐
+│ ╭ Knobase ───────╮ ╭ (Cari project)              (RP) Nama ⌄ ╮   │
+│ │ ▦ Ringkasan    │ ╰──────────────────────────────────────────╯   │
+│ │ ▣ Semua project│ Ringkasan                      [+ Project baru]│
+│ │ ▥ Pemakaian    │ ╭ 3 ────╮ ╭ 103 ──╮ ╭ 168 ──╮ ╭ 3 ────╮        │
+│ │ ────────────── │ ╰───────╯ ╰───────╯ ╰───────╯ ╰───────╯        │
+│ │ (menu project) │ ╭ Aktivitas ──────╮ ╭ Percakapan ╮ ╭ File ╮    │
+│ │ Kredit 286/500 │ ╰─────────────────╯ ╰────────────╯ ╰──────╯    │
+│ │ Pengaturan ... │ ╭ Pasang ╮ ╭ Kesiapan bot ╮ ╭ Sisa kredit ╮    │
+│ ╰────────────────╯ ╰────────╯ ╰──────────────╯ ╰─────────────╯    │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- **Bentuk:** panel putih besar bersudut membulat di atas latar abu kebiruan (sekitar `#DDE1E8`), area konten abu sangat muda, tabel lapang dengan garis pemisah tipis.
-- **Warna:** satu aksen cyan (sekitar `#1EC0DA`) untuk tombol utama, menu aktif, dan bar kuota. Ikon file bergaris biru tua dan teal. Merah dan kuning hanya untuk status.
-- **Huruf:** DM Sans, judul tebal sedang, label kolom kecil abu-abu.
-- **Padanan elemen:** "Storage" menjadi kuota kredit, "Your Plan" menjadi kartu paket, "All Files" menjadi daftar file dengan kolom status.
-- **Yang sengaja diubah dari acuan:** teks putih di atas cyan kontrasnya hanya sekitar 2,2:1, jadi tombol memakai teks gelap dan tautan memakai teal lebih tua. Ikon sidebar disejajarkan dengan labelnya.
-- **Layar kecil:** panel memenuhi layar, sidebar menjadi laci, dan tabel menjadi daftar kartu.
-- Semua nilai disimpan sebagai token Tailwind di satu tempat. Widget memakai token yang sama, dengan warna aksen yang bisa diganti pemilik project.
+- **Bentuk:** kartu putih bersudut 20px dengan bayangan lembut di atas latar abu muda. Tiap halaman punya judul besar di kiri dan aksi utama di kanan.
+- **Warna:** hijau tua `#00261D` untuk teks dan bidang gelap, hijau terang `#56E16C` untuk tombol utama dan menu aktif. Mint, lime, lemon, dan biru hanya untuk ikon, grafik, dan panel halaman depan. Merah dan kuning hanya untuk status.
+- **Huruf:** Schibsted Grotesk untuk judul dan angka, Inter untuk isi.
+- **Yang sengaja diubah dari acuan:** teks putih di atas hijau terang berkontras 1,7:1, jadi tombol memakai teks hijau tua dan tautan memakai hijau yang lebih gelap.
+- **Halaman depan (`/`):** statis, tanpa testimoni atau angka pelanggan karena memang belum ada. WhatsApp dan Instagram ditulis "Segera hadir". Gambar dashboardnya foto aplikasi dengan data contoh.
+- **Layar kecil:** sidebar menjadi laci, dan tabel menjadi daftar kartu.
+- Semua nilai disimpan sebagai token Tailwind di satu tempat. Warna widget dipilih pemilik project.
 
 ## Tahapan
 
@@ -182,6 +174,6 @@ Langkah pertama setelah disetujui:
 - **Unit (Vitest):** pemotongan teks, penggabungan hasil, validasi kutipan, enkripsi, tanda tangan webhook, pemecahan pesan.
 - **Integrasi (Postgres di Docker):** unggah sampai `ready`, isolasi antar-workspace di setiap endpoint, kuota saat permintaan bersamaan, webhook ganda hanya dibalas sekali, tanda tangan salah ditolak.
 - **E2E (Playwright):** daftar → project → unggah → persona → playground → widget di `examples/` pada origin berbeda; domain tak terdaftar ditolak.
-- **Tampilan:** screenshot dashboard di lebar desktop dan ponsel, disandingkan dengan `ui-reference/dashboard.webp`; kontras teks minimal 4,5:1; semua menu bisa dipakai lewat keyboard.
+- **Tampilan:** screenshot dashboard dan halaman depan di lebar desktop dan ponsel, kontras teks minimal 4,5:1; semua menu bisa dipakai lewat keyboard.
 - **Evaluasi RAG:** sekitar 30 pertanyaan bahasa Indonesia, termasuk 8 yang jawabannya tidak ada di file. Target awal: potongan yang benar masuk 6 teratas pada ≥90% pertanyaan, dan ≥7 dari 8 pertanyaan tanpa jawaban ditolak dengan benar. Dijalankan untuk tiap model di katalog.
 - **Manual:** kirim payload webhook bertanda tangan ke API lokal, lalu uji dengan ponsel sungguhan di fase 5–6.

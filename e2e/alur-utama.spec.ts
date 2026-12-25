@@ -46,7 +46,9 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
   await page.getByLabel("Email").fill("rani@contoh.test");
   await page.getByLabel("Kata sandi").fill("sandi-uji-e2e");
   await page.getByRole("button", { name: "Buat akun" }).click();
-  await page.waitForURL("**/projects");
+  await page.waitForURL("**/ringkasan");
+  await expect(page.getByRole("heading", { name: "Mulai dari satu project" })).toBeVisible();
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "Project baru" }).first().click();
   await page.getByLabel("Nama project").fill("Kopi Sinar Pagi");
@@ -139,6 +141,63 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(page.getByText("Terpasang")).toBeVisible();
     await expectAccessible(page);
   });
+
+  await test.step("ringkasan menghitung semuanya, dan project bisa dicari dari halaman mana pun", async () => {
+    await page.goto("/ringkasan");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: /Boleh bawa kucing ke kedai\?.*Website/ })).toBeVisible();
+    await expect(main.getByRole("link", { name: /faq\.md.*siap/ })).toBeVisible();
+    await expect(main.getByRole("row").last()).toHaveText(/\S+23$/);
+    await expectAccessible(page);
+
+    const search = page.getByLabel("Cari project");
+    await search.fill("teh");
+    await search.press("Enter");
+    await page.waitForURL("**/projects?cari=teh");
+    await expect(page.getByRole("heading", { name: "Tidak ada yang cocok" })).toBeVisible();
+    await page.getByLabel("Cari project").fill("sinar");
+    await expect(page.getByRole("link", { name: "Kopi Sinar Pagi" })).toBeVisible();
+    await expectAccessible(page);
+    for (const path of ["/pemakaian", "/pengaturan", "/bantuan"]) {
+      await page.goto(path);
+      await expectAccessible(page);
+    }
+  });
+});
+
+test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chatbot yang menjawab dari file bisnismu");
+  await expectAccessible(page);
+
+  await page.getByRole("tab", { name: "File" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Persona" })).toBeFocused();
+  for (const [tab, heading] of [
+    ["Persona", "Atur cara bot bicara"],
+    ["Playground", "Coba dulu sebelum pelanggan bertanya"],
+    ["Percakapan", "Baca apa saja yang pelanggan tanyakan"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("tabpanel")).toHaveCount(1);
+    await expect(page.getByRole("tabpanel").getByRole("heading", { name: heading })).toBeVisible();
+    await expectAccessible(page);
+  }
+
+  const answer = page.getByText("Tidak. Untuk memasang di website");
+  await expect(answer).toBeHidden();
+  await page.getByText("Perlu bisa koding?").click();
+  await expect(answer).toBeVisible();
+  // Di tengah halaman, menu yang ikut menggulir bisa kebetulan menutupi sebagian tombol.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.getByRole("button", { name: "Buka menu" }).click();
+  await page.getByRole("link", { name: "Developer" }).first().click();
+  await expect(page.getByRole("heading", { name: "Satu endpoint untuk tiap project" })).toBeInViewport();
+  await page.getByRole("banner").getByRole("link", { name: "Coba gratis" }).click();
+  await expect(page).toHaveURL(/\/daftar/);
 });
 
 test("halaman project meminta masuk lebih dulu", async ({ page }) => {
