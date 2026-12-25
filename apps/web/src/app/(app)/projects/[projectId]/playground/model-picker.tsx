@@ -24,13 +24,13 @@ export function ModelPicker({ projectId, models, current }: Props) {
   }
 
   return (
-    <section className="shrink-0 overflow-y-auto bg-surface px-5 py-5 xl:w-[330px] xl:rounded-tl-lg">
+    <section className="shrink-0 rounded-card bg-surface p-6 shadow-card xl:w-[350px]">
       <fieldset disabled={pending}>
-        <legend className="font-semibold">Model AI</legend>
+        <legend className="font-display text-xl font-bold">Model AI</legend>
         <p className="mt-1 text-sm text-muted">Berlaku untuk semua channel project ini. Pilihan langsung tersimpan.</p>
-        <div className="mt-4 divide-y divide-line border-y border-line">
+        <div className="mt-4 space-y-2">
           {models.map((model) => (
-            <label key={model.id} className={`flex gap-3 py-3.5 ${model.available ? "cursor-pointer" : "text-muted"}`}>
+            <label key={model.id} className={`flex gap-3 rounded-xl p-3.5 ring-1 ring-line transition-colors ring-inset has-checked:bg-accent-soft has-checked:ring-accent-deep ${model.available ? "cursor-pointer" : "text-muted"}`}>
               <input
                 type="radio"
                 name="model"

@@ -26,7 +26,7 @@ export function AuthForm({ mode }: { mode: "masuk" | "daftar" }) {
       setError(authMessage(error));
       return setPending(false);
     }
-    router.replace("/projects");
+    router.replace("/ringkasan");
     router.refresh();
   }
 

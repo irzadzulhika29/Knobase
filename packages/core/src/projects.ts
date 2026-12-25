@@ -15,13 +15,16 @@ function cleanName(name: string): string {
   return value;
 }
 
+/** Warna widget project baru. Pemilik bisa menggantinya di halaman Pemasangan. */
+const ACCENT = "#56E16C";
+
 const owned = (workspaceId: string, projectId: string) =>
   and(eq(project.id, projectId), eq(project.workspaceId, workspaceId));
 
 export async function createProject(db: Db, workspaceId: string, input: { name: string }): Promise<Project> {
   const name = cleanName(input.name);
   return db.transaction(async (tx) => {
-    const [row] = await tx.insert(project).values({ workspaceId, name }).returning();
+    const [row] = await tx.insert(project).values({ workspaceId, name, accentColor: ACCENT }).returning();
     await tx.insert(persona).values({
       projectId: row!.id,
       workspaceId,

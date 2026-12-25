@@ -1,39 +1,52 @@
 @import "tailwindcss";
 
-/* Semua warna dan ukuran khas ada di sini. Acuan: ui-reference/dashboard.webp */
+/* Semua warna dan ukuran khas ada di sini. Bentuknya kartu putih mengambang di latar abu-abu, warnanya hijau tua dan hijau terang. */
 @theme {
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-schibsted), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
 
   --color-*: initial;
   --color-white: #ffffff;
-  --color-canvas: #dde1e8;
+  --color-canvas: #edefed;
   --color-surface: #ffffff;
-  --color-rail: #fdfdfe;
-  --color-wash: #f7f8fa;
-  --color-ink: #12151c;
-  --color-soft: #434b5a;
-  --color-muted: #626b7c;
-  --color-line: #eceef2;
-  --color-rule: #b4b9c4;
-  --color-field: #8a93a3;
+  --color-wash: #f5f7f5;
+  --color-ink: #00261d;
+  --color-soft: #2f4a42;
+  --color-muted: #586860;
+  --color-line: #e6ebe7;
+  --color-rule: #c3cdc7;
+  --color-field: #7f8d86;
 
-  --color-accent: #1ec0da;
-  --color-accent-hover: #17aec7;
-  --color-on-accent: #04303a;
-  --color-accent-deep: #0b6f82;
-  --color-accent-soft: #e4f7fa;
+  /* Teks putih di hijau terang hanya berkontras 1,7:1, jadi teks di atasnya selalu hijau tua. */
+  --color-accent: #56e16c;
+  --color-accent-hover: #4cd362;
+  --color-on-accent: #00261d;
+  --color-accent-deep: #0a6e3a;
+  --color-accent-soft: #e4fae7;
 
-  --color-navy: #26368b;
-  --color-teal: #14838f;
-  --color-ok: #157347;
-  --color-warn: #8a5200;
-  --color-warn-soft: #fff4de;
+  --color-forest: #00261d;
+  --color-forest-soft: #1c3e36;
+  --color-lime: #ccfca4;
+  --color-mint: #c6fef0;
+  --color-lemon: #edfba8;
+  --color-sky: #3388ff;
+  --color-sky-soft: #e4efff;
+  --color-sky-deep: #1a56b0;
+  --color-mint-soft: #dcfaf3;
+  --color-mint-deep: #09705a;
+  --color-chart-line: #12803f;
+
+  --color-ok: #0f7038;
+  --color-warn: #7d4a00;
+  --color-warn-soft: #fff1d6;
   --color-danger: #b42318;
   --color-danger-soft: #fdeeec;
 
-  --radius-panel: 28px;
-  --shadow-float: 0 12px 32px -8px rgb(18 21 28 / 0.22), 0 0 0 1px rgb(18 21 28 / 0.06);
+  --radius-card: 20px;
+  --shadow-card: 0 1px 2px rgb(0 38 29 / 0.04), 0 10px 28px -14px rgb(0 38 29 / 0.14);
+  --shadow-glow: 0 10px 22px -10px rgb(86 225 108 / 0.9);
+  --shadow-float: 0 16px 40px -12px rgb(0 38 29 / 0.28), 0 0 0 1px rgb(0 38 29 / 0.06);
 }
 
 @layer base {
@@ -73,33 +86,75 @@
       font-size: 15px;
     }
   }
+  /* Tautan dan fokus keyboard tidak berhenti di balik menu yang ikut menggulir. */
+  html:has([data-sticky]) {
+    scroll-padding-top: 7rem;
+  }
+  /* Bidang gelap memakai cincin fokus terang. */
+  .on-dark :focus-visible {
+    outline-color: var(--color-lime);
+  }
   dialog::backdrop {
-    background: rgb(18 21 28 / 0.42);
+    background: rgb(0 38 29 / 0.5);
   }
 }
 
 @layer components {
-  /* Tabel lapang seperti di acuan. Di layar kecil setiap baris menjadi kartu dua baris. */
+  /* Halaman depan */
+  .landing-glow {
+    background:
+      radial-gradient(46rem 26rem at 50% 96%, rgb(86 225 108 / 0.42), transparent 72%),
+      radial-gradient(34rem 24rem at 86% 88%, rgb(204 252 164 / 0.3), transparent 70%),
+      radial-gradient(34rem 24rem at 12% 90%, rgb(51 136 255 / 0.28), transparent 70%);
+  }
+  .landing-aurora {
+    background:
+      radial-gradient(50% 60% at 22% 108%, rgb(86 225 108 / 0.75), transparent 72%),
+      radial-gradient(44% 52% at 58% 112%, rgb(204 252 164 / 0.75), transparent 72%),
+      radial-gradient(40% 56% at 90% 108%, rgb(51 136 255 / 0.55), transparent 72%);
+  }
+  .accordion {
+    interpolate-size: allow-keywords;
+  }
+  .accordion::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 320ms cubic-bezier(0.32, 0.72, 0, 1),
+      content-visibility 320ms allow-discrete;
+  }
+  .accordion[open]::details-content {
+    height: auto;
+  }
+  .app-backdrop {
+    background:
+      radial-gradient(38rem 26rem at 88% 8rem, rgb(204 252 164 / 0.55), transparent 70%),
+      radial-gradient(60rem 40rem at 62% 50rem, rgb(51 136 255 / 0.07), transparent 72%),
+      radial-gradient(26rem 30rem at 4% 40rem, rgb(86 225 108 / 0.14), transparent 70%),
+      var(--color-canvas);
+  }
+
+  /* Di layar kecil setiap baris menjadi kartu dua baris. */
   .data-table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
   }
   .data-table th {
-    padding: 0 1.25rem 0.7rem 0;
+    padding: 1rem 1.25rem 0.8rem 0;
     font-size: 12px;
     font-weight: 400;
     color: var(--color-muted);
     white-space: nowrap;
   }
   .data-table td {
-    height: 56px;
-    padding: 0.5rem 1.25rem 0.5rem 0;
+    height: 64px;
+    padding: 0.6rem 1.25rem 0.5rem 0;
     border-top: 1px solid var(--color-line);
     color: var(--color-muted);
   }
   .data-table :is(th, td):first-child {
-    padding-left: 34px;
+    padding-left: 24px;
   }
   .data-table td:first-child {
     color: var(--color-ink);
@@ -134,7 +189,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 2px 14px;
-      padding: 12px 8px 12px 20px;
+      padding: 14px 8px 14px 20px;
       border-top: 1px solid var(--color-line);
     }
     .data-table td,

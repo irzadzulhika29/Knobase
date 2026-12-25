@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/copy";
 import { Dialog } from "@/components/dialog";
 import { controlClass, TextField } from "@/components/field";
 import { Notice } from "@/components/notice";
-import { Sheet, Toolbar } from "@/components/sheet";
+import { Sheet } from "@/components/sheet";
 import { createKeyAction, revokeKeyAction, saveAccentAction, saveOriginsAction } from "@/lib/actions";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Snippets } from "./snippets";
@@ -22,18 +22,21 @@ export function InstallView({ projectId, apiUrl, accentColor, origins, keys }: P
 
   return (
     <>
-      <Toolbar>
-        <Button size="lg" icon={Plus} onClick={() => setCreating(true)}>
-          Buat key
-        </Button>
-      </Toolbar>
-      <Sheet title="API & Pemasangan" description="Daftarkan domain, buat key, lalu tempel kodenya. Semua channel memakai endpoint yang sama.">
+      <Sheet
+        title="API & Pemasangan"
+        description="Daftarkan domain, buat key, lalu tempel kodenya. Semua channel memakai endpoint yang sama."
+        actions={
+          <Button size="lg" icon={Plus} onClick={() => setCreating(true)}>
+            Buat key
+          </Button>
+        }
+      >
         <Section title="Domain yang diizinkan" description="Key publik hanya berlaku di domain ini, jadi key yang tersalin orang lain tidak bisa dipakai di website mereka.">
           <Origins projectId={projectId} origins={origins} />
         </Section>
         <Section title="API key" wide>
           {keys.length === 0 ? (
-            <p className="px-5 text-sm text-muted md:px-[34px]">
+            <p className="px-5 text-sm text-muted md:px-6">
               Belum ada key. Untuk website, buat key publik. Untuk server sendiri, buat key rahasia.
             </p>
           ) : (
@@ -60,12 +63,12 @@ export function InstallView({ projectId, apiUrl, accentColor, origins, keys }: P
 
 function Section({ title, description, wide = false, children }: { title: string; description?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section className="border-t border-line py-7">
-      <div className="px-5 md:px-[34px]">
-        <h2 className="font-semibold">{title}</h2>
+    <section className="border-t border-line py-6 first:border-0">
+      <div className="px-5 md:px-6">
+        <h2 className="font-display text-lg font-bold">{title}</h2>
         {description && <p className="mt-1 max-w-[65ch] text-sm text-muted">{description}</p>}
       </div>
-      <div className={`mt-4 ${wide ? "" : "max-w-3xl px-5 md:px-[34px]"}`}>{children}</div>
+      <div className={`mt-4 ${wide ? "" : "max-w-3xl px-5 md:px-6"}`}>{children}</div>
     </section>
   );
 }
@@ -325,7 +328,7 @@ function AccentForm({ projectId, saved }: { projectId: string; saved: string }) 
           Simpan warna
         </Button>
       </div>
-      {!valid && <p className="text-[13px] text-danger">Tulis kode warna seperti #1EC0DA.</p>}
+      {!valid && <p className="text-[13px] text-danger">Tulis kode warna seperti #56E16C.</p>}
       {error && <Notice kind="error">{error}</Notice>}
     </form>
   );

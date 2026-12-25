@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Masuk" };
 export default function LoginPage() {
   return (
     <>
-      <h1 className="mt-8 text-2xl font-semibold">Masuk ke workspace</h1>
+      <h1 className="mt-8 font-display text-[28px] font-bold tracking-[-0.02em]">Masuk ke workspace</h1>
       <AuthForm mode="masuk" />
       <p className="mt-6 text-sm text-muted">
         Belum punya akun?{" "}

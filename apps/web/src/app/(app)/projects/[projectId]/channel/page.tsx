@@ -3,6 +3,7 @@ import { Camera, Globe, type LucideIcon, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button";
+import { IconTile } from "@/components/icon-tile";
 import { Sheet } from "@/components/sheet";
 import { services } from "@/lib/server";
 import { requireProject } from "@/lib/session";
@@ -47,11 +48,11 @@ export default async function ChannelPage({ params }: PageProps<"/projects/[proj
 
 type Props = { icon: LucideIcon; name: string; status: string; active?: boolean; action?: ReactNode; children: ReactNode };
 
-const Channel = ({ icon: Icon, name, status, active = false, action, children }: Props) => (
-  <li className="flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-line px-5 py-5 md:px-[34px]">
-    <Icon className={`size-6 shrink-0 ${active ? "text-navy" : "text-muted"}`} strokeWidth={1.7} aria-hidden="true" />
+const Channel = ({ icon, name, status, active = false, action, children }: Props) => (
+  <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line px-5 py-5 first:border-0 md:px-6">
+    <IconTile icon={icon} tone={active ? "green" : "plain"} />
     <div className="min-w-0 flex-1 basis-56">
-      <h2 className="font-medium">
+      <h2 className="font-semibold">
         {name}
         <span className={`ml-3 text-[13px] font-normal ${active ? "text-ok" : "text-muted"}`}>{status}</span>
       </h2>

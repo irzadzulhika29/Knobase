@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 
 export const controlClass =
-  "w-full rounded-lg bg-surface px-3.5 text-ink ring-1 ring-inset ring-field placeholder:text-muted focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent-deep disabled:bg-wash disabled:text-muted";
+  "w-full rounded-xl bg-surface px-3.5 text-ink ring-1 ring-inset ring-field placeholder:text-muted focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent-deep disabled:bg-wash disabled:text-muted";
 
 type FieldProps = {
   label: string;

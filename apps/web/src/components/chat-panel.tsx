@@ -99,9 +99,9 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
   }
 
   return (
-    <section aria-label={`Percakapan uji dengan ${botName}`} className={`flex min-h-0 flex-col bg-surface ${className}`}>
-      <header className="flex items-center justify-between gap-2 border-b border-line py-2 pr-2 pl-5">
-        <h2 className="min-w-0 truncate font-semibold">{botName}</h2>
+    <section aria-label={`Percakapan uji dengan ${botName}`} className={`flex min-h-0 flex-col overflow-clip rounded-card bg-surface shadow-card ${className}`}>
+      <header className="flex items-center justify-between gap-2 border-b border-line py-2.5 pr-3 pl-5">
+        <h2 className="min-w-0 truncate font-display text-lg font-bold">{botName}</h2>
         <IconButton icon={RotateCcw} label="Mulai percakapan baru" onClick={reset} disabled={turns.length === 0} />
       </header>
       {note}
@@ -114,7 +114,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
                 key={text}
                 type="button"
                 onClick={() => void ask(text)}
-                className="min-h-10 rounded-lg px-3 py-2 text-left text-sm text-accent-deep ring-1 ring-rule transition-colors ring-inset hover:bg-accent-soft"
+                className="min-h-10 rounded-xl px-3 py-2 text-left text-sm text-accent-deep ring-1 ring-rule transition-colors ring-inset hover:bg-accent-soft"
               >
                 {text}
               </button>
@@ -154,7 +154,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, note, cla
             type="submit"
             aria-label="Kirim"
             disabled={!draft.trim()}
-            className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             <Send className="size-5" aria-hidden="true" />
           </button>

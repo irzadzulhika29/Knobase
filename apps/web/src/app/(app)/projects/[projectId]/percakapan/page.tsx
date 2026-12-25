@@ -3,7 +3,8 @@ import { MessageSquareText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
-import { EmptyState, Sheet, Toolbar } from "@/components/sheet";
+import { IconTile } from "@/components/icon-tile";
+import { EmptyState, Sheet } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
 import { formatDateTime } from "@/lib/format";
 import { services } from "@/lib/server";
@@ -26,20 +27,23 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
   };
 
   return (
-    <>
-      <Toolbar>
-        <nav aria-label="Saring percakapan" className="flex gap-1">
-          <Filter href={link(1, false)} active={!unansweredOnly}>
-            Semua
-          </Filter>
-          <Filter href={link(1, true)} active={unansweredOnly}>
-            Tidak terjawab
-          </Filter>
-        </nav>
-      </Toolbar>
       <Sheet
         title="Percakapan"
-        description={unansweredOnly ? "Pertanyaan yang jawabannya tidak ada di file. Tambahkan informasinya supaya bot bisa menjawab." : undefined}
+        description={
+          unansweredOnly
+            ? "Pertanyaan yang jawabannya tidak ada di file. Tambahkan informasinya supaya bot bisa menjawab."
+            : "Semua yang ditanyakan pelanggan, dari semua channel."
+        }
+        actions={
+          <nav aria-label="Saring percakapan" className="flex rounded-xl bg-forest p-1">
+            <Filter href={link(1, false)} active={!unansweredOnly}>
+              Semua
+            </Filter>
+            <Filter href={link(1, true)} active={unansweredOnly}>
+              Tidak terjawab
+            </Filter>
+          </nav>
+        }
       >
         {rows.length === 0 ? (
           <EmptyState title={unansweredOnly ? "Tidak ada yang terlewat" : "Belum ada percakapan"}>
@@ -61,8 +65,8 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    <Link href={`${base}/${row.id}`} className="flex items-center gap-7 after:absolute after:inset-0">
-                      <MessageSquareText className="size-6 shrink-0 text-navy" strokeWidth={1.7} aria-hidden="true" />
+                    <Link href={`${base}/${row.id}`} className="flex items-center gap-3.5 after:absolute after:inset-0">
+                      <IconTile icon={MessageSquareText} tone={row.unanswered > 0 ? "amber" : "green"} />
                       <span className="min-w-0">
                         <span className="line-clamp-1 wrap-anywhere">{row.firstQuestion}</span>
                         {row.unanswered > 0 && <span className="block text-[13px] text-warn">{row.unanswered} tidak terjawab</span>}
@@ -78,7 +82,7 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
           </table>
         )}
         {(page > 1 || hasMore) && (
-          <nav aria-label="Halaman" className="flex gap-2 border-t border-line px-5 pt-5 md:px-[34px]">
+          <nav aria-label="Halaman" className="flex gap-2 border-t border-line px-5 pt-4 pb-2 md:px-6">
             {page > 1 && (
               <ButtonLink href={link(page - 1)} variant="secondary" size="sm">
                 Lebih baru
@@ -92,7 +96,6 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
           </nav>
         )}
       </Sheet>
-    </>
   );
 }
 
@@ -100,7 +103,7 @@ const Filter = ({ href, active, children }: { href: string; active: boolean; chi
   <Link
     href={href}
     aria-current={active ? "page" : undefined}
-    className={`grid h-11 place-items-center rounded-lg px-4 font-medium transition-colors ${active ? "bg-surface text-accent-deep" : "text-muted hover:text-ink"}`}
+    className={`grid h-10 place-items-center rounded-lg px-4 text-sm font-semibold transition-colors ${active ? "bg-white text-ink" : "text-white/80 hover:text-white"}`}
   >
     {children}
   </Link>

@@ -26,7 +26,7 @@ export function WorkspaceForm({ workspaceId, name }: { workspaceId: string; name
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <h2 className="font-semibold">Workspace</h2>
+      <h2 className="font-display text-lg font-bold">Workspace</h2>
       <TextField label="Nama workspace" name="name" defaultValue={name} required maxLength={80} autoComplete="organization" />
       {status && <Notice kind={status.kind}>{status.text}</Notice>}
       <Button type="submit" pending={pending}>
@@ -58,7 +58,7 @@ export function PasswordForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <h2 className="font-semibold">Kata sandi</h2>
+      <h2 className="font-display text-lg font-bold">Kata sandi</h2>
       <TextField label="Kata sandi saat ini" name="current" type="password" required autoComplete="current-password" />
       <TextField
         label="Kata sandi baru"

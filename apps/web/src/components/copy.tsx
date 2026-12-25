@@ -27,7 +27,7 @@ export function CopyButton({ text, label = "Salin", className }: { text: string;
 
 export function CodeBlock({ code, label }: { code: string; label: string }) {
   return (
-    <div className="rounded-lg bg-wash ring-1 ring-line ring-inset">
+    <div className="rounded-xl bg-wash ring-1 ring-line ring-inset">
       <div className="flex items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-4">
         <span className="text-[13px] text-muted">{label}</span>
         <CopyButton text={code} label="Salin kode" />

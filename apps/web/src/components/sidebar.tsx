@@ -1,40 +1,27 @@
-import { nextReset } from "@knobase/core/quota";
-import { formatDate, formatNumber } from "@/lib/format";
-import { ButtonLink } from "./button";
-import { SidebarNav } from "./sidebar-nav";
+import Link from "next/link";
+import { formatNumber } from "@/lib/format";
+import { CreditMeter } from "./meter";
+import { AccountNav, SidebarNav } from "./sidebar-nav";
 
 type Props = { projects: { id: string; name: string }[]; usage: { used: number; limit: number } };
 
 export function Sidebar({ projects, usage }: Props) {
-  const percent = Math.min(100, (usage.used / usage.limit) * 100);
   return (
-    <div className="flex min-h-full flex-col pb-8">
+    <div className="flex grow flex-col px-4 pb-4">
       <SidebarNav projects={projects} />
-      <div className="mt-9 px-9">
-        <p className="text-[13px] text-muted">
-          Kredit bulan ini
-        </p>
-        <p className="mt-0.5 text-[15px] tabular-nums">
-          {formatNumber(usage.used)} / {formatNumber(usage.limit)}
-        </p>
-        <div
-          role="progressbar"
-          aria-label="Kredit bulan ini"
-          aria-valuenow={usage.used}
-          aria-valuemin={0}
-          aria-valuemax={usage.limit}
-          className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-canvas"
-        >
-          <div className={`h-full rounded-full ${percent >= 90 ? "bg-danger" : "bg-accent"}`} style={{ width: `${percent}%` }} />
+      <div className="mt-auto pt-6">
+        <Link href="/pemakaian" className="mb-3 block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-wash">
+          <span className="mb-2 flex items-baseline justify-between gap-2 text-[13px]">
+            <span className="text-muted">Kredit bulan ini</span>
+            <span className="font-semibold tabular-nums">
+              {formatNumber(usage.used)} / {formatNumber(usage.limit)}
+            </span>
+          </span>
+          <CreditMeter {...usage} />
+        </Link>
+        <div className="border-t border-line pt-3">
+          <AccountNav />
         </div>
-      </div>
-      <div className="mx-9 mt-8 rounded-lg bg-surface p-3 shadow-[0_1px_12px_rgb(18_21_28/0.05)]">
-        <p className="text-sm">Paketmu</p>
-        <p className="text-[26px] leading-tight">Gratis</p>
-        <p className="mt-1 text-xs text-soft">Direset {formatDate(nextReset())}</p>
-        <ButtonLink href="/pemakaian" size="sm" className="mt-4">
-          Lihat pemakaian
-        </ButtonLink>
       </div>
     </div>
   );

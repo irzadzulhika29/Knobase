@@ -33,13 +33,13 @@ const QUESTIONS = [
 
 export default function HelpPage() {
   return (
-    <Sheet title="Bantuan">
+    <Sheet title="Bantuan" description="Langkah singkat dan jawaban untuk hal yang sering ditanyakan.">
       <SheetBody className="max-w-3xl">
-        <h2 className="font-semibold">Dari file ke chatbot</h2>
+        <h2 className="font-display text-lg font-bold">Dari file ke chatbot</h2>
         <ol className="mt-3 divide-y divide-line">
           {STEPS.map(([title, text], index) => (
-            <li key={title} className="grid grid-cols-[1.75rem_1fr] py-3.5">
-              <span className="text-accent-deep tabular-nums">{index + 1}</span>
+            <li key={title} className="grid grid-cols-[2.75rem_1fr] py-3.5">
+              <span className="grid size-7 place-items-center rounded-lg bg-accent-soft text-sm font-semibold text-accent-deep tabular-nums">{index + 1}</span>
               <div>
                 <h3 className="font-medium">{title}</h3>
                 <p className="text-sm text-muted">{text}</p>
@@ -47,7 +47,7 @@ export default function HelpPage() {
             </li>
           ))}
         </ol>
-        <h2 className="mt-10 font-semibold">Pertanyaan umum</h2>
+        <h2 className="mt-10 font-display text-lg font-bold">Pertanyaan umum</h2>
         <dl className="mt-3 divide-y divide-line">
           {QUESTIONS.map(([question, answer]) => (
             <div key={question} className="py-3.5">

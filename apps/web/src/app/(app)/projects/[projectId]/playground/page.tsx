@@ -3,6 +3,7 @@ import { getPersona } from "@knobase/core/personas";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChatPanel } from "@/components/chat-panel";
+import { PageHeader } from "@/components/sheet";
 import { SimulationNote } from "@/components/simulation-note";
 import { services } from "@/lib/server";
 import { requireProject } from "@/lib/session";
@@ -17,18 +18,20 @@ export default async function PlaygroundPage({ params }: PageProps<"/projects/[p
   const models = MODEL_CATALOG.map((model) => ({ ...model, available: isAvailable(env, model) }));
 
   return (
-    <div className="flex grow flex-col gap-3.5 pt-3.5 lg:min-h-0 lg:pl-5 xl:flex-row">
-      <h1 className="sr-only">Playground</h1>
-      <ChatPanel
-        key={project.id}
-        projectId={project.id}
-        botName={persona.botName}
-        greeting={persona.greeting}
-        suggestions={persona.suggestions}
-        note={<SimulationNote env={env} className="mx-5 mt-4" />}
-        className="h-[min(640px,75dvh)] lg:rounded-tl-lg xl:h-auto xl:flex-1"
-      />
-      <ModelPicker key={project.chatModel} projectId={project.id} models={models} current={project.chatModel} />
-    </div>
+    <>
+      <PageHeader title="Playground" description="Tanyakan hal yang biasa ditanyakan pelanggan, termasuk yang tidak ada di file." />
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <ChatPanel
+          key={project.id}
+          projectId={project.id}
+          botName={persona.botName}
+          greeting={persona.greeting}
+          suggestions={persona.suggestions}
+          note={<SimulationNote env={env} className="mx-5 mt-4" />}
+          className="h-[min(640px,75dvh)] xl:h-[max(480px,calc(100dvh-15rem))] xl:flex-1"
+        />
+        <ModelPicker key={project.chatModel} projectId={project.id} models={models} current={project.chatModel} />
+      </div>
+    </>
   );
 }

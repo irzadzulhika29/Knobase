@@ -1,42 +1,46 @@
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { Card } from "./card";
 
-/** Aksi utama di kiri, pencarian di kanan, seperti di acuan. `pinned` menahannya tetap terlihat di ponsel juga. */
-export function Toolbar({ children, pinned = false }: { children: ReactNode; pinned?: boolean }) {
+type HeaderProps = { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } };
+
+/** Judul besar di kiri, aksi utama di kanan. */
+export function PageHeader({ title, description, actions, back }: HeaderProps) {
   return (
-    <div
-      className={`top-0 z-10 flex min-h-[71px] items-center justify-between gap-3 border-b border-rule bg-wash px-5 py-3 lg:sticky lg:pr-8 ${pinned ? "sticky" : "flex-wrap"}`}
-    >
-      {children}
-    </div>
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-1">
+      <div className="min-w-0">
+        {back && (
+          <Link href={back.href} className="mb-1 inline-flex h-9 items-center gap-2 rounded-lg text-sm font-semibold text-accent-deep">
+            <ArrowLeft className="size-[18px]" aria-hidden="true" />
+            {back.label}
+          </Link>
+        )}
+        <h1 className="font-display text-[28px] leading-tight font-bold tracking-[-0.02em] wrap-anywhere sm:text-[34px]">{title}</h1>
+        {description && <p className="mt-1 max-w-[65ch] text-muted">{description}</p>}
+      </div>
+      {actions && <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">{actions}</div>}
+    </header>
   );
 }
 
-/** Lembar putih yang menempel ke tepi kanan dan bawah panel. */
-export function Sheet({ title, description, aside, children }: { title: string; description?: ReactNode; aside?: ReactNode; children: ReactNode }) {
+/** Judul halaman dengan satu kartu putih di bawahnya. */
+export function Sheet({ children, ...header }: HeaderProps & { children: ReactNode }) {
   return (
-    <div className="flex grow flex-col pt-3.5 lg:pl-5">
-      <section className="grow bg-surface pb-10 lg:rounded-tl-lg">
-        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-6 md:px-[34px]">
-          <div className="min-w-0">
-            <h1 className="text-lg font-semibold wrap-anywhere">{title}</h1>
-            {description && <p className="mt-1 max-w-[65ch] text-sm text-muted">{description}</p>}
-          </div>
-          {aside}
-        </header>
-        {children}
-      </section>
-    </div>
+    <>
+      <PageHeader {...header} />
+      <Card className="overflow-clip pb-3">{children}</Card>
+    </>
   );
 }
 
 export const SheetBody = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <div className={`px-5 md:px-[34px] ${className}`}>{children}</div>
+  <div className={`px-5 py-5 md:px-6 ${className}`}>{children}</div>
 );
 
 export function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label className="relative w-full sm:w-[284px]">
+    <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
       <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
       <input
         type="search"
@@ -44,7 +48,7 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
         placeholder={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-[47px] w-full rounded-lg bg-surface pr-4 pl-12 placeholder:text-muted"
+        className="h-12 w-full rounded-xl bg-surface pr-4 pl-12 shadow-card placeholder:text-muted"
       />
     </label>
   );
@@ -52,9 +56,9 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
 
 export function EmptyState({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mx-5 border-t border-line py-14 md:mx-[34px]">
-      <h2 className="font-semibold">{title}</h2>
-      <p className="mt-1 max-w-[56ch] text-sm text-muted">{children}</p>
+    <div className="px-5 py-12 md:px-6">
+      <h2 className="font-display text-xl font-bold">{title}</h2>
+      <p className="mt-1.5 max-w-[56ch] text-muted">{children}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

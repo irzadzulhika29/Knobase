@@ -1,18 +1,18 @@
 "use client";
 import type { PersonaInput } from "@knobase/core/personas";
 import { Plus, Save, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useId, useState, useTransition } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
 import { ChatPanel } from "@/components/chat-panel";
 import { controlClass, SelectField, TextArea, TextField } from "@/components/field";
 import { Notice } from "@/components/notice";
-import { Sheet, SheetBody, Toolbar } from "@/components/sheet";
+import { Card } from "@/components/card";
+import { PageHeader, SheetBody } from "@/components/sheet";
 import { savePersonaAction } from "@/lib/actions";
 
 const MAX_SUGGESTIONS = 4;
 
 export function PersonaEditor({ projectId, saved, note }: { projectId: string; saved: PersonaInput; note: ReactNode }) {
-  const formId = useId();
   const [form, setForm] = useState(saved);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -39,18 +39,11 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
 
   return (
     <>
-      <Toolbar pinned>
-        <Button type="submit" form={formId} size="lg" icon={Save} pending={pending} disabled={!dirty}>
-          Simpan
-        </Button>
-        <p role="status" className="text-sm text-muted">
-          {dirty ? "Ada perubahan yang belum disimpan" : "Semua perubahan tersimpan"}
-        </p>
-      </Toolbar>
-      <div className="flex grow gap-3.5 xl:min-h-0">
-        <form id={formId} onSubmit={submit} className="flex min-w-0 grow flex-col xl:overflow-y-auto">
-          <Sheet title="Persona" description="Atur siapa bot ini dan bagaimana ia menjawab. Faktanya selalu diambil dari file.">
-            <SheetBody className="max-w-2xl space-y-6">
+      <PageHeader title="Persona" description="Atur siapa bot ini dan bagaimana ia menjawab. Faktanya selalu diambil dari file." />
+      <div className="flex items-start gap-6">
+        <form onSubmit={submit} className="min-w-0 grow">
+          <Card>
+            <SheetBody className="max-w-3xl space-y-6 md:pt-6">
               {error && <Notice kind="error">{error}</Notice>}
               <TextField
                 label="Nama bot"
@@ -160,16 +153,24 @@ export function PersonaEditor({ projectId, saved, note }: { projectId: string; s
                 </span>
               </label>
             </SheetBody>
-          </Sheet>
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-card border-t border-line bg-surface px-5 py-4 md:px-6">
+              <p role="status" className="text-sm text-muted">
+                {dirty ? "Ada perubahan yang belum disimpan" : "Semua perubahan tersimpan"}
+              </p>
+              <Button type="submit" icon={Save} pending={pending} disabled={!dirty}>
+                Simpan
+              </Button>
+            </div>
+          </Card>
         </form>
-        <aside className="hidden w-[380px] shrink-0 pt-3.5 xl:flex">
+        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-[380px] shrink-0 2xl:flex">
           <ChatPanel
             projectId={projectId}
             botName={saved.botName}
             greeting={saved.greeting}
             suggestions={saved.suggestions}
             note={dirty ? <p className="px-5 pt-4 text-[13px] text-warn">Simpan dulu supaya perubahan berlaku di sini.</p> : note}
-            className="w-full rounded-tl-lg"
+            className="w-full"
           />
         </aside>
       </div>

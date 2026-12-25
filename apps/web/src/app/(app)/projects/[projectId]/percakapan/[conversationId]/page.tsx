@@ -1,11 +1,9 @@
 import { getConversationMessages } from "@knobase/core/conversations";
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BotBubble, UnansweredNote, UserBubble } from "@/components/bubble";
 import { Markdown } from "@/components/markdown";
-import { Sheet, SheetBody, Toolbar } from "@/components/sheet";
+import { Sheet, SheetBody } from "@/components/sheet";
 import { Sources } from "@/components/sources";
 import { formatDateTime } from "@/lib/format";
 import { services } from "@/lib/server";
@@ -20,14 +18,11 @@ export default async function ConversationPage({ params }: PageProps<"/projects/
   if (messages.length === 0) notFound();
 
   return (
-    <>
-      <Toolbar>
-        <Link href={`/projects/${project.id}/percakapan`} className="flex h-11 items-center gap-2 font-medium text-accent-deep">
-          <ArrowLeft className="size-5" aria-hidden="true" />
-          Semua percakapan
-        </Link>
-      </Toolbar>
-      <Sheet title="Isi percakapan" description={`Dimulai ${formatDateTime(messages[0]!.createdAt)}`}>
+      <Sheet
+        title="Isi percakapan"
+        description={`Dimulai ${formatDateTime(messages[0]!.createdAt)}`}
+        back={{ href: `/projects/${project.id}/percakapan`, label: "Semua percakapan" }}
+      >
         <SheetBody className="max-w-3xl">
           <ol className="space-y-4">
             {messages.map((message) => (
@@ -50,6 +45,5 @@ export default async function ConversationPage({ params }: PageProps<"/projects/
           </ol>
         </SheetBody>
       </Sheet>
-    </>
   );
 }

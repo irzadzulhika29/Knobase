@@ -1,46 +1,21 @@
 "use client";
-import {
-  CircleAlert,
-  CircleCheck,
-  Clock,
-  Ellipsis,
-  FileText,
-  FileType,
-  Files,
-  LoaderCircle,
-  type LucideIcon,
-  RotateCw,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
-import { type DragEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Ellipsis, LoaderCircle, RotateCw, Trash2, Upload, X } from "lucide-react";
+import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
 import { Dialog } from "@/components/dialog";
+import { IconTile } from "@/components/icon-tile";
 import { Menu, MenuButton } from "@/components/menu";
 import { Notice } from "@/components/notice";
-import { EmptyState, SearchField, Sheet, SheetBody, Toolbar } from "@/components/sheet";
+import { EmptyState, SearchField, Sheet, SheetBody } from "@/components/sheet";
 import { deleteDocumentAction, retryDocumentAction } from "@/lib/actions";
 import type { FileRow } from "@/lib/documents";
+import { FILE_KIND, FILE_STATUS } from "@/lib/file-look";
 import { formatDate, formatSize } from "@/lib/format";
 
 const ACCEPT = ".pdf,.docx,.txt,.md";
 const MAX_BYTES = 20 * 1024 * 1024;
 const PARALLEL_UPLOADS = 3;
 const POLL_MS = 2000;
-
-const KIND: Record<FileRow["kind"], [LucideIcon, string]> = {
-  pdf: [FileText, "text-navy"],
-  docx: [Files, "text-teal"],
-  txt: [FileType, "text-navy"],
-  md: [FileType, "text-teal"],
-};
-const STATUS: Record<FileRow["status"], [label: string, icon: LucideIcon, className: string]> = {
-  queued: ["Menunggu", Clock, "text-muted"],
-  processing: ["Diproses", LoaderCircle, "text-accent-deep [&>svg]:animate-spin"],
-  ready: ["Siap", CircleCheck, "text-ok"],
-  failed: ["Gagal", CircleAlert, "text-danger"],
-};
 
 type Sending = { key: string; name: string; size: number };
 type Problem = { key: string; name: string; message: string };
@@ -134,11 +109,7 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
   );
 
   return (
-    <div {...drop} className="relative flex grow flex-col">
-      <Toolbar>
-        {uploadButton("lg")}
-        {files.length > 0 && <SearchField label="Cari file" value={query} onChange={setQuery} />}
-      </Toolbar>
+    <div {...drop} className="relative flex flex-col gap-6">
       <input
         ref={picker}
         type="file"
@@ -153,12 +124,21 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
         }}
       />
 
-      <Sheet title="Semua file">
+      <Sheet
+        title="File"
+        description="Bot hanya menjawab dari file di sini."
+        actions={
+          <>
+            {files.length > 0 && <SearchField label="Cari file" value={query} onChange={setQuery} />}
+            {uploadButton("lg")}
+          </>
+        }
+      >
         <p role="status" className="sr-only">
           {working || sending.length ? "Sedang memproses file." : `${ready} file siap dipakai.`}
         </p>
         {problems.length > 0 && (
-          <SheetBody className="space-y-2 pb-6">
+          <SheetBody className="space-y-2">
             {problems.map((problem) => (
               <div key={problem.key} className="flex items-start gap-1">
                 <Notice kind="error" className="grow">
@@ -177,7 +157,7 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
 
         {files.length === 0 && sending.length === 0 ? (
           <EmptyState title="Belum ada file" action={uploadButton("md")}>
-            Unggah FAQ, katalog, daftar harga, atau SOP. Bot hanya menjawab dari file di sini. Format PDF, DOCX, TXT, atau MD, maksimal 20 MB
+            Unggah FAQ, katalog, daftar harga, atau SOP. Format PDF, DOCX, TXT, atau MD, maksimal 20 MB
             per file. Bisa juga dengan menariknya ke halaman ini.
           </EmptyState>
         ) : shown.length === 0 && sending.length === 0 ? (
@@ -199,7 +179,7 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
               {sending.map((item) => (
                 <tr key={item.key}>
                   <td>
-                    <FileName icon={Upload} tone="text-muted" name={item.name} />
+                    <FileName tile={<IconTile icon={Upload} tone="plain" />} name={item.name} />
                   </td>
                   <td>
                     <span className="flex items-center gap-2 text-accent-deep">
@@ -212,11 +192,12 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
                 </tr>
               ))}
               {shown.map((file) => {
-                const [label, Icon, tone] = STATUS[file.status];
+                const [label, Icon, tone] = FILE_STATUS[file.status];
+                const [kindIcon, kindTone] = FILE_KIND[file.kind];
                 return (
                   <tr key={file.id}>
                     <td>
-                      <FileName icon={KIND[file.kind][0]} tone={KIND[file.kind][1]} name={file.name} error={file.error} />
+                      <FileName tile={<IconTile icon={kindIcon} tone={kindTone} />} name={file.name} error={file.error} />
                     </td>
                     <td>
                       <span className={`flex items-center gap-2 ${tone}`}>
@@ -271,7 +252,7 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
       </Dialog>
 
       {dragging && (
-        <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-accent-deep bg-accent-soft/95">
+        <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center rounded-card border-2 border-dashed border-accent-deep bg-accent-soft/95">
           <p className="flex items-center gap-3 text-lg font-medium text-accent-deep">
             <Upload className="size-6" aria-hidden="true" /> Lepaskan untuk mengunggah
           </p>
@@ -281,12 +262,12 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
   );
 }
 
-function FileName({ icon: Icon, tone, name, error }: { icon: LucideIcon; tone: string; name: string; error?: string | null }) {
+function FileName({ tile, name, error }: { tile: ReactNode; name: string; error?: string | null }) {
   return (
-    <span className="flex items-center gap-4 md:gap-7">
-      <Icon className={`size-6 shrink-0 ${tone}`} strokeWidth={1.7} aria-hidden="true" />
+    <span className="flex items-center gap-3.5">
+      {tile}
       <span className="min-w-0">
-        <span className="block wrap-anywhere">{name}</span>
+        <span className="block font-medium wrap-anywhere">{name}</span>
         {error && <span className="block text-[13px] text-danger">{error}</span>}
       </span>
     </span>

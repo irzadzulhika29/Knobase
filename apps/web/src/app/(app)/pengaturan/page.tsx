@@ -17,7 +17,7 @@ export default async function SettingsPage() {
 
   return (
     <Sheet title="Pengaturan" description={`Kamu masuk sebagai ${email}.`}>
-      <SheetBody className="max-w-2xl divide-y divide-line [&>section]:py-7 [&>section:first-child]:pt-1">
+      <SheetBody className="max-w-2xl divide-y divide-line [&>section]:py-7 [&>section:first-child]:pt-1 [&>section:last-child]:pb-1">
         <section>
           <WorkspaceForm workspaceId={workspaceId} name={workspace?.name ?? ""} />
         </section>
@@ -25,7 +25,7 @@ export default async function SettingsPage() {
           <PasswordForm />
         </section>
         <section>
-          <h2 className="font-semibold">Layanan AI</h2>
+          <h2 className="font-display text-lg font-bold">Layanan AI</h2>
           <p className="mt-1 text-sm text-muted">Diatur pemilik server lewat file .env, bukan dari halaman ini.</p>
           <dl className="mt-4 space-y-3 text-[15px]">
             <div>

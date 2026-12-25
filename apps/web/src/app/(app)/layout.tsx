@@ -1,6 +1,8 @@
 import { listProjects } from "@knobase/core/projects";
 import { getUsage } from "@knobase/core/quota";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/logo";
 import { Sidebar } from "@/components/sidebar";
 import { TopBar } from "@/components/topbar";
 import { services } from "@/lib/server";
@@ -16,18 +18,25 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const sidebar = <Sidebar projects={projects.map(({ id, name }) => ({ id, name }))} usage={usage} />;
 
   return (
-    <div className="min-h-dvh lg:h-dvh lg:p-8">
+    <div className="app-backdrop min-h-dvh p-3 sm:p-4 lg:p-6">
       <a
         href="#konten"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2"
       >
         Lewati menu
       </a>
-      <div className="mx-auto flex min-h-dvh max-w-[1440px] flex-col overflow-clip bg-surface lg:h-full lg:min-h-0 lg:rounded-panel">
-        <TopBar name={userName} email={email} sidebar={sidebar} />
-        <div className="flex min-h-0 grow">
-          <aside className="hidden w-[271px] shrink-0 overflow-y-auto overscroll-contain bg-rail lg:block">{sidebar}</aside>
-          <main id="konten" tabIndex={-1} className="flex min-w-0 grow flex-col bg-wash outline-none lg:overflow-y-auto">
+      <div className="mx-auto flex max-w-[1560px] items-start gap-6">
+        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-[264px] shrink-0 flex-col overflow-y-auto overscroll-contain rounded-card bg-surface shadow-card lg:flex">
+          <div className="flex h-[84px] shrink-0 items-center px-5">
+            <Link href="/ringkasan" className="rounded-xl">
+              <Logo />
+            </Link>
+          </div>
+          {sidebar}
+        </aside>
+        <div className="flex min-w-0 grow flex-col gap-6">
+          <TopBar name={userName} email={email} sidebar={sidebar} />
+          <main id="konten" tabIndex={-1} className="flex min-w-0 flex-col gap-6 outline-none">
             {children}
           </main>
         </div>

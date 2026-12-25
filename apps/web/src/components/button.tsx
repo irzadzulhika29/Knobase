@@ -9,14 +9,14 @@ const VARIANTS = {
   ghost: "text-accent-deep hover:bg-accent-soft",
 };
 const SIZES = {
-  lg: "h-[47px] gap-3 px-6 text-[17px]",
+  lg: "h-12 gap-2.5 px-5.5 text-base",
   md: "h-11 gap-2 px-4.5 text-[15px]",
   sm: "h-9 gap-2 px-3 text-sm",
 };
 type Look = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES; icon?: LucideIcon; children: ReactNode };
 
 const look = ({ variant = "primary", size = "md" }: Partial<Look>, extra = "") =>
-  `inline-flex shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition-[background-color,scale] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
+  `inline-flex shrink-0 items-center justify-center rounded-xl font-semibold whitespace-nowrap transition-[background-color,scale] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
 
 export function Button({
   variant,
@@ -57,7 +57,7 @@ export function IconButton({ icon: Icon, label, className = "", ...rest }: { ico
       {...rest}
       aria-label={label}
       title={label}
-      className={`relative grid size-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-line hover:text-ink disabled:opacity-50 ${className}`}
+      className={`relative grid size-10 shrink-0 place-items-center rounded-xl text-muted transition-colors hover:bg-line hover:text-ink disabled:opacity-50 ${className}`}
     >
       <Icon className="size-5" aria-hidden="true" />
     </button>

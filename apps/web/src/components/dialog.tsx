@@ -21,12 +21,12 @@ export function Dialog({ open, onClose, title, children, className = "" }: Props
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className={`m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl bg-surface text-ink shadow-float ${className}`}
+      className={`m-auto w-[min(30rem,calc(100vw-2rem))] rounded-card bg-surface text-ink shadow-float ${className}`}
     >
       {open && (
         <div className="p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
-            <h2 id={titleId} className="text-lg font-semibold wrap-anywhere">
+            <h2 id={titleId} className="font-display text-xl font-bold wrap-anywhere">
               {title}
             </h2>
             <IconButton icon={X} label="Tutup" onClick={onClose} className="-mt-1.5 -mr-2" />

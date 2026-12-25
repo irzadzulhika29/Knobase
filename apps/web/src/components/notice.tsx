@@ -10,7 +10,7 @@ const LOOK = {
 export function Notice({ kind, children, className = "" }: { kind: keyof typeof LOOK; children: ReactNode; className?: string }) {
   const { icon: Icon, className: tone } = LOOK[kind];
   return (
-    <div role={kind === "error" ? "alert" : "status"} className={`flex gap-2.5 rounded-lg px-3.5 py-3 text-sm ${tone} ${className}`}>
+    <div role={kind === "error" ? "alert" : "status"} className={`flex gap-2.5 rounded-xl px-3.5 py-3 text-sm ${tone} ${className}`}>
       <Icon className="mt-px size-[18px] shrink-0" aria-hidden="true" />
       <div className="min-w-0 wrap-anywhere">{children}</div>
     </div>

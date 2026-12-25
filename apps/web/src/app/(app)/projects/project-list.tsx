@@ -1,148 +1,87 @@
 "use client";
-import { Bot, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bot, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/button";
+import { Card, Swoosh } from "@/components/card";
 import { Dialog } from "@/components/dialog";
 import { TextField } from "@/components/field";
+import { IconTile } from "@/components/icon-tile";
 import { Menu, MenuButton } from "@/components/menu";
 import { Notice } from "@/components/notice";
-import { EmptyState, SearchField, Sheet, Toolbar } from "@/components/sheet";
-import { createProjectAction, deleteProjectAction, renameProjectAction } from "@/lib/actions";
+import { EmptyState, PageHeader } from "@/components/sheet";
+import { deleteProjectAction } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
+import { NameForm, NewProjectButton } from "./name-form";
 
 type Project = { id: string; name: string; files: number; model: string; createdAt: string };
-type Open = { kind: "create" } | { kind: "rename" | "delete"; project: Project };
+type Open = { kind: "rename" | "delete"; project: Project };
 
 export function ProjectList({ projects }: { projects: Project[] }) {
-  const [query, setQuery] = useState("");
+  // Kotak pencariannya ada di bilah atas.
+  const query = useSearchParams().get("cari") ?? "";
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const shown = projects.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <>
-      <Toolbar>
-        <Button size="lg" icon={Plus} onClick={() => setOpen({ kind: "create" })}>
-          Project baru
-        </Button>
-        {projects.length > 0 && <SearchField label="Cari project" value={query} onChange={setQuery} />}
-      </Toolbar>
+      <PageHeader title="Semua project" description="Satu project adalah satu chatbot dengan satu endpoint." actions={<NewProjectButton />} />
 
-      <Sheet title="Semua project">
-        {projects.length === 0 ? (
-          <EmptyState
-            title="Buat project pertamamu"
-            action={
-              <Button icon={Plus} onClick={() => setOpen({ kind: "create" })}>
-                Project baru
-              </Button>
-            }
-          >
-            Satu project adalah satu chatbot. Isi dengan file bisnismu, lalu pasang di website lewat satu endpoint.
+      {projects.length === 0 ? (
+        <Card>
+          <EmptyState title="Buat project pertamamu" action={<NewProjectButton size="md" />}>
+            Isi dengan file bisnismu, atur personanya, lalu pasang di website lewat satu endpoint.
           </EmptyState>
-        ) : shown.length === 0 ? (
+        </Card>
+      ) : shown.length === 0 ? (
+        <Card>
           <EmptyState title="Tidak ada yang cocok">Tidak ada project dengan nama &ldquo;{query}&rdquo;.</EmptyState>
-        ) : (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Nama project</th>
-                <th>Isi</th>
-                <th>Dibuat</th>
-                <th>Model</th>
-                <th className="actions">
-                  <span className="sr-only">Aksi</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((project) => (
-                <tr key={project.id}>
-                  <td>
-                    <Link href={`/projects/${project.id}/file`} className="flex items-center gap-7 after:absolute after:inset-0">
-                      <Bot className="size-6 shrink-0 text-navy" strokeWidth={1.7} aria-hidden="true" />
-                      <span className="min-w-0 wrap-anywhere">{project.name}</span>
+        </Card>
+      ) : (
+        <ul className="grid gap-6 sm:grid-cols-2 2xl:grid-cols-3">
+          {shown.map((project) => (
+            <li key={project.id}>
+              <Card className="isolate h-full p-6">
+                <Swoosh />
+                <div className="flex items-start gap-3">
+                  <IconTile icon={Bot} />
+                  <h2 className="min-w-0 grow self-center font-display text-lg leading-snug font-bold wrap-anywhere">
+                    <Link href={`/projects/${project.id}/file`} className="after:absolute after:inset-0 after:rounded-card">
+                      {project.name}
                     </Link>
-                  </td>
-                  <td>{project.files} file</td>
-                  <td>{formatDate(project.createdAt)}</td>
-                  <td className="md:text-ink">{project.model}</td>
-                  <td className="actions">
-                    <Menu
-                      label={`Aksi untuk ${project.name}`}
-                      className="relative z-[1] inline-grid size-10 place-items-center rounded-lg text-muted transition-colors hover:bg-line hover:text-ink"
-                      trigger={<Ellipsis className="size-5" aria-hidden="true" />}
-                    >
-                      <MenuButton icon={Pencil} onClick={() => setOpen({ kind: "rename", project })}>
-                        Ubah nama
-                      </MenuButton>
-                      <MenuButton icon={Trash2} danger onClick={() => setOpen({ kind: "delete", project })}>
-                        Hapus project
-                      </MenuButton>
-                    </Menu>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Sheet>
+                  </h2>
+                  <Menu
+                    label={`Aksi untuk ${project.name}`}
+                    className="relative z-[1] -mt-1 -mr-2 grid size-10 shrink-0 place-items-center rounded-xl text-muted transition-colors hover:bg-line hover:text-ink"
+                    trigger={<Ellipsis className="size-5" aria-hidden="true" />}
+                  >
+                    <MenuButton icon={Pencil} onClick={() => setOpen({ kind: "rename", project })}>
+                      Ubah nama
+                    </MenuButton>
+                    <MenuButton icon={Trash2} danger onClick={() => setOpen({ kind: "delete", project })}>
+                      Hapus project
+                    </MenuButton>
+                  </Menu>
+                </div>
+                <p className="mt-5 font-display text-[32px] leading-none font-bold">
+                  {project.files} <span className="text-base font-medium text-soft">file</span>
+                </p>
+                <p className="mt-4 text-sm text-soft">
+                  {project.model}, dibuat {formatDate(project.createdAt)}
+                </p>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <Dialog
-        open={open !== null}
-        onClose={close}
-        title={open?.kind === "delete" ? `Hapus ${open.project.name}?` : open?.kind === "rename" ? "Ubah nama project" : "Project baru"}
-      >
-        {open?.kind === "delete" ? (
-          <DeleteForm project={open.project} onDone={close} />
-        ) : (
-          <NameForm project={open?.kind === "rename" ? open.project : undefined} onDone={close} />
-        )}
+      <Dialog open={open !== null} onClose={close} title={open?.kind === "delete" ? `Hapus ${open.project.name}?` : "Ubah nama project"}>
+        {open?.kind === "delete" && <DeleteForm project={open.project} onDone={close} />}
+        {open?.kind === "rename" && <NameForm project={open.project} onDone={close} />}
       </Dialog>
     </>
-  );
-}
-
-function NameForm({ project, onDone }: { project?: Project; onDone: () => void }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string>();
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get("name"));
-    start(async () => {
-      const result = project ? await renameProjectAction(project.id, name) : await createProjectAction(name);
-      if (!result.ok) return setError(result.message);
-      onDone();
-      if (!project) router.push(`/projects/${result.data}/file`);
-    });
-  }
-
-  return (
-    <form onSubmit={submit} className="space-y-5">
-      <TextField
-        label="Nama project"
-        name="name"
-        defaultValue={project?.name}
-        required
-        maxLength={80}
-        autoFocus
-        autoComplete="off"
-        error={error}
-        hint={project ? undefined : "Misalnya nama toko atau layananmu. Bisa diubah nanti."}
-      />
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onDone}>
-          Batal
-        </Button>
-        <Button type="submit" pending={pending}>
-          {project ? "Simpan nama" : "Buat project"}
-        </Button>
-      </div>
-    </form>
   );
 }
 

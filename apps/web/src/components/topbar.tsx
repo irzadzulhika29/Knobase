@@ -1,9 +1,9 @@
 "use client";
-import { ChevronDown, CircleHelp, LogOut, Menu as MenuIcon, Settings, X } from "lucide-react";
+import { ChevronDown, CircleHelp, LogOut, Menu as MenuIcon, Search, Settings, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef } from "react";
-import { authClient } from "@/lib/auth-client";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useSignOut } from "@/lib/auth-client";
 import { IconButton } from "./button";
 import { Logo } from "./logo";
 import { Menu, MenuButton, MenuLink } from "./menu";
@@ -16,47 +16,66 @@ const initials = (name: string) =>
     .map((word) => [...word][0]?.toUpperCase())
     .join("");
 
-const linkClass = "hidden h-10 items-center gap-2 rounded-lg px-2.5 text-[15px] transition-colors hover:text-accent-deep md:flex";
+/** Di halaman Semua project daftarnya langsung tersaring; dari halaman lain, Enter membawanya ke sana. */
+function ProjectSearch({ live }: { live: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(useSearchParams().get("cari") ?? "");
+  const target = (text: string) => (text.trim() ? `/projects?cari=${encodeURIComponent(text.trim())}` : "/projects");
+  return (
+    <form
+      role="search"
+      className="min-w-0 flex-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!live) router.push(target(value));
+      }}
+    >
+      <label className="relative block max-w-[470px]">
+        <Search className="pointer-events-none absolute top-1/2 left-4.5 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Cari project"
+          placeholder="Cari project"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            if (live) window.history.replaceState(null, "", target(event.target.value));
+          }}
+          className="h-12 w-full rounded-full bg-surface pr-4 pl-12 ring-1 ring-line ring-inset placeholder:text-muted"
+        />
+      </label>
+    </form>
+  );
+}
 
 export function TopBar({ name, email, sidebar }: { name: string; email: string; sidebar: ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
+  const signOut = useSignOut();
   const drawer = useRef<HTMLDialogElement>(null);
+  const onList = pathname === "/projects";
 
   // Berpindah halaman menutup laci.
   useEffect(() => drawer.current?.close(), [pathname]);
 
-  async function signOut() {
-    await authClient.signOut();
-    router.replace("/masuk");
-    router.refresh();
-  }
-
   return (
-    <header className="flex h-[65px] shrink-0 items-center gap-1 px-3 sm:px-5 lg:pr-7 lg:pl-9">
-      <IconButton icon={MenuIcon} label="Buka menu" onClick={() => drawer.current?.showModal()} className="lg:hidden" />
-      <Link href="/projects" className="mr-auto rounded-lg">
-        <Logo />
-      </Link>
-
-      <Link href="/pengaturan" className={linkClass}>
-        Pengaturan <Settings className="size-[18px]" aria-hidden="true" />
-      </Link>
-      <Link href="/bantuan" className={linkClass}>
-        Bantuan <CircleHelp className="size-[18px]" aria-hidden="true" />
-      </Link>
+    <header className="flex h-[68px] shrink-0 items-center gap-2 rounded-full bg-surface/75 px-2.5 shadow-card sm:gap-3">
+      <IconButton icon={MenuIcon} label="Buka menu" onClick={() => drawer.current?.showModal()} className="rounded-full! lg:hidden" />
+      <ProjectSearch key={onList ? "daftar" : "lain"} live={onList} />
       <Menu
         label={`Akun ${name}`}
-        className="flex items-center gap-3 rounded-lg py-1 pl-1 md:ml-8"
+        className="flex items-center gap-3 rounded-full py-1 pr-1 pl-1 text-left transition-colors hover:bg-wash sm:pr-3"
         trigger={
           <>
-            <span className="hidden max-w-44 truncate md:block">{name}</span>
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-medium text-white">{initials(name)}</span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-forest text-sm font-semibold text-lime">{initials(name)}</span>
+            <span className="hidden max-w-48 leading-tight md:block">
+              <span className="block truncate text-sm font-semibold">{name}</span>
+              <span className="block truncate text-[13px] text-muted">{email}</span>
+            </span>
             <ChevronDown className="hidden size-4 text-muted sm:block" aria-hidden="true" />
           </>
         }
       >
-        <p className="truncate px-3 pt-1.5 pb-2 text-[13px] text-muted">{email}</p>
+        <p className="truncate px-3 pt-1.5 pb-2 text-[13px] text-muted md:hidden">{email}</p>
         <MenuLink href="/pengaturan" icon={Settings}>
           Pengaturan
         </MenuLink>
@@ -72,10 +91,10 @@ export function TopBar({ name, email, sidebar }: { name: string; email: string; 
         ref={drawer}
         aria-label="Menu"
         onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
-        className="m-0 h-dvh max-h-none w-[min(300px,86vw)] overscroll-contain bg-rail text-ink lg:hidden"
+        className="m-0 h-dvh max-h-none w-[min(300px,86vw)] overscroll-contain bg-surface text-ink lg:hidden"
       >
         <div className="flex min-h-full flex-col">
-          <div className="flex h-[65px] items-center justify-between pr-3 pl-9">
+          <div className="flex h-20 shrink-0 items-center justify-between pr-3 pl-5">
             <Logo />
             <IconButton icon={X} label="Tutup menu" onClick={() => drawer.current?.close()} />
           </div>
