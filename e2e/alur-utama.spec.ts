@@ -191,8 +191,10 @@ test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page 
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page);
 
-  await page.setViewportSize({ width: 360, height: 740 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  for (const width of [1024, 360]) {
+    await page.setViewportSize({ width, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   await page.getByRole("button", { name: "Buka menu" }).click();
   await page.getByRole("link", { name: "Developer" }).first().click();
   await expect(page.getByRole("heading", { name: "Satu endpoint untuk tiap project" })).toBeInViewport();
@@ -203,6 +205,12 @@ test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page 
 test("halaman project meminta masuk lebih dulu", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/masuk/);
+  await expectAccessible(page);
+  await page.getByLabel("Email").fill("bukan@contoh.test");
+  await page.getByLabel("Kata sandi").fill("sandi-yang-salah");
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("kiriman terlalu besar ditolak sebelum dibaca, juga tanpa content-length", async ({ page, context, baseURL }) => {

@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AuthForm } from "../auth-form";
+import { AuthForm, Switch } from "../auth-form";
 
 export const metadata: Metadata = { title: "Masuk" };
 
 export default function LoginPage() {
   return (
     <>
-      <h1 className="mt-8 font-display text-[28px] font-bold tracking-[-0.02em]">Masuk ke workspace</h1>
+      <h1 className="text-center font-display text-[32px] leading-tight font-bold tracking-[-0.02em]">Masuk</h1>
+      <p className="mt-1.5 text-center text-soft">Lanjut ke workspace dan chatbotmu.</p>
       <AuthForm mode="masuk" />
-      <p className="mt-6 text-sm text-muted">
-        Belum punya akun?{" "}
-        <Link href="/daftar" className="font-medium text-accent-deep underline underline-offset-2">
-          Buat akun
-        </Link>
-      </p>
+      <Switch question="Belum punya akun?" href="/daftar" label="Buat akun baru" />
     </>
   );
 }

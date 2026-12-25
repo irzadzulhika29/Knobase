@@ -16,7 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button";
@@ -26,10 +26,16 @@ import { Menu, MenuLink } from "@/components/menu";
 import { Accordion, type Item } from "./_landing/accordion";
 import { Answered, ChatCard, Unanswered } from "./_landing/chat-card";
 import fileShot from "./_landing/file.webp";
+import folderArt from "./_landing/folder.webp";
+import kedaiArt from "./_landing/kedai.webp";
+import klinikArt from "./_landing/klinik.webp";
 import personaShot from "./_landing/persona.webp";
 import talksShot from "./_landing/percakapan.webp";
 import { type ProductTab, ProductTabs } from "./_landing/product-tabs";
 import overviewShot from "./_landing/ringkasan.webp";
+import robotArt from "./_landing/robot.webp";
+import tanyaArt from "./_landing/tanya.webp";
+import tokoArt from "./_landing/toko.webp";
 
 export const metadata: Metadata = {
   title: { absolute: "Knobase: chatbot yang menjawab dari file bisnismu" },
@@ -109,10 +115,10 @@ const REASONS: [LucideIcon, Tone, string, string][] = [
   [Clock3, "green", "Menjawab di luar jam kerja", "Pertanyaan tengah malam tetap dibalas, dan tersimpan untuk kamu baca paginya."],
 ];
 
-const EXAMPLES: [string, string, string, string[], string][] = [
-  ["Toko online", "Berapa lama kirim ke Makassar?", "pengiriman-dan-retur.txt", ["Ongkir", "Retur", "Stok"], "from-mint to-[#f2fffc]"],
-  ["Klinik", "Scaling gigi berapa biayanya?", "layanan-dan-biaya.docx", ["Tarif", "Jadwal", "Persiapan"], "from-[#ffdbe8] to-[#fff6f9]"],
-  ["Kedai dan kafe", "Boleh bawa kucing ke kedai?", "faq.md", ["Jam buka", "Menu", "Aturan"], "from-lemon to-[#fdffef]"],
+const EXAMPLES: [string, string, string, string[], string, StaticImageData][] = [
+  ["Toko online", "Berapa lama kirim ke Makassar?", "pengiriman-dan-retur.txt", ["Ongkir", "Retur", "Stok"], "from-mint to-[#f2fffc]", tokoArt],
+  ["Klinik", "Scaling gigi berapa biayanya?", "layanan-dan-biaya.docx", ["Tarif", "Jadwal", "Persiapan"], "from-[#ffdbe8] to-[#fff6f9]", klinikArt],
+  ["Kedai dan kafe", "Boleh bawa kucing ke kedai?", "faq.md", ["Jam buka", "Menu", "Aturan"], "from-lemon to-[#fdffef]", kedaiArt],
 ];
 
 const FAQ: Item[] = [
@@ -137,7 +143,7 @@ const title = "font-display font-bold tracking-[-0.025em] text-balance";
 
 export default function LandingPage() {
   return (
-    <div className="bg-surface pb-2">
+    <div className="overflow-x-clip bg-surface pb-2">
       <a href="#utama" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2">
         Lewati menu
       </a>
@@ -192,7 +198,15 @@ export default function LandingPage() {
             </a>
           </div>
           <p className="mt-4 text-sm text-white/75">Tanpa kartu kredit</p>
-          <div className="relative mx-auto mt-14 max-w-[1120px] sm:mt-16">
+          <div className="relative mx-auto mt-8 max-w-[1120px] lg:mt-20">
+            <Image src={folderArt} alt="" preload sizes="200px" className="absolute bottom-full left-2 -mb-5 hidden w-[150px] -rotate-6 lg:block xl:-left-6 xl:w-[215px]" />
+            <Image
+              src={robotArt}
+              alt=""
+              preload
+              sizes="250px"
+              className="relative z-10 mx-auto -mb-5 w-[170px] lg:absolute lg:right-0 lg:bottom-full lg:w-[180px] xl:-right-8 xl:w-[250px]"
+            />
             <div className="h-[230px] overflow-clip rounded-t-card shadow-float sm:h-[440px] lg:h-[560px]">
               <Image
                 src={overviewShot}
@@ -262,11 +276,12 @@ export default function LandingPage() {
           <h2 className={`${title} mx-auto max-w-[22ch] text-center text-[36px] leading-[1.08] sm:text-[52px]`}>Untuk pertanyaan yang masuk berulang kali</h2>
           <p className="mx-auto mt-4 max-w-[54ch] text-center text-[17px] text-muted">Tiga contoh pemakaian, dengan file yang biasanya sudah ada.</p>
           <ul className="mt-12 grid gap-4 lg:grid-cols-3">
-            {EXAMPLES.map(([name, question, file, topics, colors]) => (
+            {EXAMPLES.map(([name, question, file, topics, colors, art]) => (
               <li key={name} className={`flex flex-col rounded-[28px] bg-linear-to-b p-7 sm:p-8 ${colors}`}>
                 <h3 className="font-semibold text-soft">{name}</h3>
                 <p className="mt-3 max-w-[14ch] font-display text-[30px] leading-[1.12] font-bold tracking-[-0.02em]">{question}</p>
-                <p className="mt-10 flex items-center gap-2.5 font-medium">
+                <Image src={art} alt="" sizes="260px" className="mx-auto mt-6 mb-8 h-[220px] w-auto" />
+                <p className="mt-auto flex items-center gap-2.5 font-medium">
                   <FileText className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <span className="min-w-0 wrap-anywhere">Dijawab dari {file}</span>
                 </p>
@@ -314,7 +329,10 @@ export default function LandingPage() {
               </div>
             </div>
             <div id="pertanyaan" className="mt-24 grid gap-8 lg:mt-32 lg:grid-cols-[0.7fr_1fr] lg:gap-16">
-              <h2 className={`${title} text-[32px] leading-[1.1] sm:text-[44px]`}>Yang sering ditanyakan</h2>
+              <div>
+                <h2 className={`${title} text-[32px] leading-[1.1] sm:text-[44px]`}>Yang sering ditanyakan</h2>
+                <Image src={tanyaArt} alt="" sizes="300px" className="mt-10 hidden w-[300px] lg:block" />
+              </div>
               <Accordion name="pertanyaan" items={FAQ} dark />
             </div>
           </div>

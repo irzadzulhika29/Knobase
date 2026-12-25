@@ -134,7 +134,9 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 - **Huruf:** Schibsted Grotesk untuk judul dan angka, Inter untuk isi.
 - **Yang sengaja diubah dari acuan:** teks putih di atas hijau terang berkontras 1,7:1, jadi tombol memakai teks hijau tua dan tautan memakai hijau yang lebih gelap.
 - **Halaman depan (`/`):** statis, tanpa testimoni atau angka pelanggan karena memang belum ada. WhatsApp dan Instagram ditulis "Segera hadir". Gambar dashboardnya foto aplikasi dengan data contoh.
-- **Layar kecil:** sidebar menjadi laci, dan tabel menjadi daftar kartu.
+- **Ilustrasi:** objek 2.5D bergaya clay dengan palet yang sama, dibuat lewat Codex dan disimpan sebagai WebP transparan di samping halaman yang memakainya. Semuanya hiasan, jadi `alt` kosong.
+- **Masuk dan daftar:** kartu dua sisi, form di kiri dan ilustrasi di kanan. Tidak ada tombol masuk lewat Google atau Facebook karena belum didukung.
+- **Layar kecil:** ilustrasi masuk disembunyikan, sidebar menjadi laci, dan tabel menjadi daftar kartu.
 - Semua nilai disimpan sebagai token Tailwind di satu tempat. Warna widget dipilih pemilik project.
 
 ## Tahapan
