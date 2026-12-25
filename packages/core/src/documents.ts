@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, count, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
-import type { Db } from "./db/client.ts";
-import { chunk, document } from "./db/schema/index.ts";
+import { and, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
+import type { Db, Tx } from "./db/client.ts";
+import { document } from "./db/schema/index.ts";
 import { isUuid, UserError } from "./errors.ts";
 import { getProject } from "./projects.ts";
 import { detectKind } from "./rag/extract.ts";
 import type { FileStore } from "./storage.ts";
+import type { DocumentRef, ProjectRef, VectorStore } from "./vectors/types.ts";
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export const MAX_FILES_PER_PROJECT = 200;
@@ -13,6 +14,12 @@ export const MAX_FILES_PER_PROJECT = 200;
 export type Document = typeof document.$inferSelect;
 export interface IngestQueue {
   enqueue(documentId: string): Promise<void>;
+}
+/** Satu file, atau seluruh project bila `documentId` kosong. */
+export type CleanupTarget = ProjectRef & Partial<DocumentRef>;
+export interface CleanupQueue {
+  /** Dikirim di dalam transaksi penghapusan: baris hilang dan job tercatat bersama, atau tidak sama sekali. */
+  cleanup(target: CleanupTarget, tx: Tx): Promise<void>;
 }
 type Deps = { db: Db; store: FileStore; queue: IngestQueue };
 
@@ -72,16 +79,32 @@ export async function listDocuments(db: Db, workspaceId: string, projectId: stri
 }
 
 export async function deleteDocument(
-  { db, store }: Omit<Deps, "queue">,
+  { db, queue }: { db: Db; queue: CleanupQueue },
   workspaceId: string,
   projectId: string,
   documentId: string,
 ): Promise<boolean> {
   if (!isUuid(projectId) || !isUuid(documentId)) return false;
-  const [row] = await db.delete(document).where(owned(workspaceId, projectId, documentId)).returning();
-  if (!row) return false;
-  await store.delete(storageKey(row));
-  return true;
+  return db.transaction(async (tx) => {
+    const rows = await tx.delete(document).where(owned(workspaceId, projectId, documentId)).returning({ id: document.id });
+    if (rows.length === 0) return false;
+    await queue.cleanup({ workspaceId, projectId, documentId }, tx);
+    return true;
+  });
+}
+
+/** Membuang vektor dan file asli yang barisnya sudah dihapus. Aman diulang. */
+export async function cleanUp(
+  { vectors, store }: { vectors: VectorStore; store: FileStore },
+  { workspaceId, projectId, documentId }: CleanupTarget,
+): Promise<void> {
+  if (documentId) {
+    await vectors.deleteDocument({ workspaceId, projectId, documentId });
+    await store.delete(storageKey({ id: documentId, workspaceId, projectId }));
+  } else {
+    await vectors.deleteProject({ workspaceId, projectId });
+    await store.delete(`${workspaceId}/${projectId}`);
+  }
 }
 
 export async function retryDocument(
@@ -103,9 +126,9 @@ export async function retryDocument(
 
 /**
  * File yang perlu dimasukkan lagi ke queue: tertinggal karena proses mati,
- * atau diindeks dengan model embedding yang sudah diganti.
+ * atau diindeks dengan model embedding atau tempat vektor yang sudah diganti.
  */
-export async function findStaleDocuments(db: Db, embeddingModel: string, now = new Date()): Promise<string[]> {
+export async function findStaleDocuments(db: Db, currentTag: string, now = new Date()): Promise<string[]> {
   const cutoff = new Date(now.getTime() - 15 * 60_000);
   const rows = await db
     .select({ id: document.id })
@@ -115,7 +138,7 @@ export async function findStaleDocuments(db: Db, embeddingModel: string, now = n
         and(inArray(document.status, ["queued", "processing"]), lt(document.updatedAt, cutoff)),
         and(
           eq(document.status, "ready"),
-          sql`exists (select 1 from ${chunk} where ${eq(chunk.documentId, document.id)} and ${ne(chunk.embeddingModel, embeddingModel)})`,
+          sql`${document.indexedWith} is distinct from ${currentTag}`,
         ),
       ),
     );

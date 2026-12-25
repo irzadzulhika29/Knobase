@@ -10,6 +10,8 @@ import { chunk, document, message, usageEvent } from "../src/db/schema/index.ts"
 import { getPersona, updatePersona } from "../src/personas.ts";
 import { createProject, updateProject } from "../src/projects.ts";
 import { getUsage, refundCredits, reserveCredits } from "../src/quota.ts";
+import { indexTag } from "../src/rag/ingest.ts";
+import { localVectors } from "../src/vectors/local.ts";
 import { testDb } from "./helpers.ts";
 
 const { db, newWorkspace } = testDb();
@@ -80,6 +82,7 @@ describe("kuota", () => {
 });
 
 describe("mesin chat", () => {
+  const vectors = localVectors(db);
   const aiWith = (model: ChatModel): Ai => ({ embedder: fakeEmbedder, reranker: fakeReranker, chat: () => model });
 
   async function setup(model: ChatModel = fakeChatModel, monthlyCredits = 5) {
@@ -87,7 +90,7 @@ describe("mesin chat", () => {
     const { id: projectId } = await createProject(db, workspaceId, { name: "Toko" });
     const [doc] = await db
       .insert(document)
-      .values({ workspaceId, projectId, name: "faq.md", kind: "md", size: 1, sha256: "x", status: "ready" })
+      .values({ workspaceId, projectId, name: "faq.md", kind: "md", size: 1, sha256: "x", status: "ready", indexedWith: indexTag(vectors, fakeEmbedder) })
       .returning();
     const text = "Pengiriman ke Papua memakan waktu 7 hari. Retur diterima 14 hari.";
     const [embedding] = await fakeEmbedder.embed([text], "document");
@@ -99,10 +102,9 @@ describe("mesin chat", () => {
       heading: "Pengiriman",
       text,
       embedding: embedding!,
-      embeddingModel: fakeEmbedder.model,
     });
     const start = (text: string, extra: Partial<ChatInput> = {}) =>
-      chat({ db, ai: aiWith(model), monthlyCredits }, { workspaceId, projectId, channel: "web", message: text, ...extra });
+      chat({ db, ai: aiWith(model), vectors, monthlyCredits }, { workspaceId, projectId, channel: "web", message: text, ...extra });
     const send = async (text: string, extra: Partial<ChatInput> = {}) => {
       const events: ChatEvent[] = [];
       for await (const e of start(text, extra)) events.push(e);

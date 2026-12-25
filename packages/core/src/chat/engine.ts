@@ -17,6 +17,7 @@ import { refundCredits, reserveCredits } from "../quota.ts";
 import { retrieve } from "../rag/retrieve.ts";
 import { AnswerFilter } from "./answer-filter.ts";
 import { buildPrompt, NO_ANSWER, REWRITE_PROMPT } from "./prompt.ts";
+import type { VectorStore } from "../vectors/types.ts";
 
 export const MAX_MESSAGE_CHARS = 2000;
 const HISTORY_MESSAGES = 8;
@@ -34,7 +35,7 @@ export type ChatEvent =
   | { type: "done"; conversationId: string; answered: boolean }
   | { type: "error"; code: ChatErrorCode; message: string };
 
-export type ChatDeps = { db: Db; ai: Ai; monthlyCredits: number };
+export type ChatDeps = { db: Db; ai: Ai; vectors: VectorStore; monthlyCredits: number };
 export type ChatInput = {
   workspaceId: string;
   projectId: string;
@@ -97,7 +98,7 @@ async function standaloneQuestion(model: ChatModel, history: ChatTurn[], questio
   return { query, inputTokens, outputTokens };
 }
 
-export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInput): AsyncGenerator<ChatEvent> {
+export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input: ChatInput): AsyncGenerator<ChatEvent> {
   const { workspaceId, projectId } = input;
   const question = input.message.trim();
   if (!question) return yield fail("invalid_message", "Pesan tidak boleh kosong.");
@@ -157,7 +158,7 @@ export async function* chat({ db, ai, monthlyCredits }: ChatDeps, input: ChatInp
 
   try {
     const rewritten = await standaloneQuestion(model, history, question, signal);
-    const chunks = await retrieve({ db, ai }, { workspaceId, projectId, query: rewritten.query });
+    const chunks = await retrieve({ db, ai, vectors }, { workspaceId, projectId, query: rewritten.query });
     // Jangan membayar model untuk jawaban yang sudah tidak ditunggu siapa pun.
     signal.throwIfAborted();
 

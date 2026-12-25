@@ -40,10 +40,9 @@ export async function renameProjectAction(projectId: string, name: string): Prom
 
 export async function deleteProjectAction(projectId: string): Promise<Result> {
   const { workspaceId } = await requireWorkspace();
-  const { db, store } = services();
+  const { db, queue } = services();
   return attempt(async () => {
-    if (!(await deleteProject(db, workspaceId, projectId))) throw gone();
-    await store.delete(`${workspaceId}/${projectId}`);
+    if (!(await deleteProject({ db, queue: await queue() }, workspaceId, projectId))) throw gone();
     return undefined;
   });
 }
@@ -52,9 +51,9 @@ const fileGone = () => new UserError("not_found", "File ini sudah tidak ada.");
 
 export async function deleteDocumentAction(projectId: string, documentId: string): Promise<Result> {
   const { workspaceId } = await requireWorkspace();
-  const { db, store } = services();
+  const { db, queue } = services();
   return attempt(async () => {
-    if (!(await deleteDocument({ db, store }, workspaceId, projectId, documentId))) throw fileGone();
+    if (!(await deleteDocument({ db, queue: await queue() }, workspaceId, projectId, documentId))) throw fileGone();
     return undefined;
   });
 }

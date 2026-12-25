@@ -1,66 +1,43 @@
-import { and, cosineDistance, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Ai } from "../ai/types.ts";
 import { keywords } from "../ai/words.ts";
 import type { Db } from "../db/client.ts";
-import { chunk, document } from "../db/schema/index.ts";
-import { rrf } from "./rrf.ts";
+import { document } from "../db/schema/index.ts";
+import type { VectorHit, VectorStore } from "../vectors/types.ts";
+import { indexTag } from "./ingest.ts";
 
 const CANDIDATES = 20;
 
-export type RetrievedChunk = {
-  id: string;
-  text: string;
-  heading: string | null;
-  page: number | null;
-  documentId: string;
-  documentName: string;
-};
+export type RetrievedChunk = VectorHit & { documentName: string };
 
 export async function retrieve(
-  { db, ai }: { db: Db; ai: Pick<Ai, "embedder" | "reranker"> },
+  { db, ai, vectors }: { db: Db; ai: Pick<Ai, "embedder" | "reranker">; vectors: VectorStore },
   { workspaceId, projectId, query, limit = 6 }: { workspaceId: string; projectId: string; query: string; limit?: number },
 ): Promise<RetrievedChunk[]> {
-  const scope = and(
-    eq(chunk.workspaceId, workspaceId),
-    eq(chunk.projectId, projectId),
-    eq(chunk.embeddingModel, ai.embedder.model),
-  );
   const [vector] = await ai.embedder.embed([query], "query");
-  const byMeaning = db
-    .select({ id: chunk.id })
-    .from(chunk)
-    .where(scope)
-    .orderBy(cosineDistance(chunk.embedding, vector!))
-    .limit(CANDIDATES);
+  const words = [...new Set(keywords(query))].slice(0, 50);
+  const hits = await vectors.search({ workspaceId, projectId }, { words, vector: vector!, limit: CANDIDATES });
+  if (hits.length === 0) return [];
 
-  // Cukup salah satu kata yang cocok; urutannya diatur oleh ts_rank.
-  const words = keywords(query).join(" ");
-  const tsquery = sql`replace(plainto_tsquery('simple', ${words})::text, '&', '|')::tsquery`;
-  const byWords = db
-    .select({ id: chunk.id })
-    .from(chunk)
-    .where(and(scope, sql`${chunk.tsv} @@ ${tsquery}`))
-    .orderBy(desc(sql`ts_rank(${chunk.tsv}, ${tsquery})`), chunk.id)
-    .limit(CANDIDATES);
-
-  const [meaning, exact] = await Promise.all([byMeaning, words ? byWords : []]);
-  const ids = rrf([meaning.map((r) => r.id), exact.map((r) => r.id)]);
-  if (ids.length === 0) return [];
-
-  const rows = await db
-    .select({
-      id: chunk.id,
-      text: chunk.text,
-      heading: chunk.heading,
-      page: chunk.page,
-      documentId: chunk.documentId,
-      documentName: document.name,
-    })
-    .from(chunk)
-    .innerJoin(document, eq(document.id, chunk.documentId))
-    .where(and(scope, inArray(chunk.id, ids)));
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  const candidates = ids.flatMap((id) => byId.get(id) ?? []);
+  // Database yang menentukan file mana yang boleh menjawab; sisa vektor dari file terhapus dibuang di sini.
+  const documents = await db
+    .select({ id: document.id, name: document.name })
+    .from(document)
+    .where(
+      and(
+        eq(document.workspaceId, workspaceId),
+        eq(document.projectId, projectId),
+        eq(document.status, "ready"),
+        eq(document.indexedWith, indexTag(vectors, ai.embedder)),
+        inArray(document.id, [...new Set(hits.map((h) => h.documentId))]),
+      ),
+    );
+  const names = new Map(documents.map((d) => [d.id, d.name]));
+  const candidates = hits.flatMap((hit) => {
+    const documentName = names.get(hit.documentId);
+    return documentName === undefined ? [] : [{ ...hit, documentName }];
+  });
+  if (candidates.length === 0) return [];
 
   try {
     const order = await ai.reranker.rerank(

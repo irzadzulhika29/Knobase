@@ -1,6 +1,7 @@
 import { and, count, desc, eq, getTableColumns } from "drizzle-orm";
 import type { Db } from "./db/client.ts";
 import { document, persona, project } from "./db/schema/index.ts";
+import type { CleanupQueue } from "./documents.ts";
 import { isUuid, UserError } from "./errors.ts";
 
 export type Project = typeof project.$inferSelect;
@@ -62,8 +63,16 @@ export async function updateProject(db: Db, workspaceId: string, projectId: stri
   return row ?? null;
 }
 
-export async function deleteProject(db: Db, workspaceId: string, projectId: string): Promise<boolean> {
+export async function deleteProject(
+  { db, queue }: { db: Db; queue: CleanupQueue },
+  workspaceId: string,
+  projectId: string,
+): Promise<boolean> {
   if (!isUuid(projectId)) return false;
-  const rows = await db.delete(project).where(owned(workspaceId, projectId)).returning({ id: project.id });
-  return rows.length === 1;
+  return db.transaction(async (tx) => {
+    const rows = await tx.delete(project).where(owned(workspaceId, projectId)).returning({ id: project.id });
+    if (rows.length === 0) return false;
+    await queue.cleanup({ workspaceId, projectId }, tx);
+    return true;
+  });
 }

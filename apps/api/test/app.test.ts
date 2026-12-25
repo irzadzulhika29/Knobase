@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { fakeChatModel, fakeEmbedder, fakeReranker } from "../../../packages/core/src/ai/fake.ts";
 import type { ChatModel } from "../../../packages/core/src/ai/types.ts";
+import { localVectors } from "../../../packages/core/src/vectors/local.ts";
 import { createApiKey, listApiKeys, normalizeOrigin, revokeApiKey, setAllowedOrigins } from "../../../packages/core/src/api-keys.ts";
 import { getConversationMessages, listConversations } from "../../../packages/core/src/conversations.ts";
 import { apiKey } from "../../../packages/core/src/db/schema/index.ts";
@@ -21,7 +22,7 @@ await writeFile(widgetFile, "/* widget */");
 
 async function setup({ model = fakeChatModel, monthlyCredits = 100 }: { model?: ChatModel; monthlyCredits?: number } = {}) {
   const ai = { embedder: fakeEmbedder, reranker: fakeReranker, chat: () => model };
-  const app = createApp({ db, ai, monthlyCredits, trustProxy: true, widgetFile });
+  const app = createApp({ db, ai, vectors: localVectors(db), monthlyCredits, trustProxy: true, widgetFile });
   const ws = await newWorkspace();
   const { id } = await createProject(db, ws, { name: "Toko" });
   await setAllowedOrigins(db, ws, id, [ORIGIN]);

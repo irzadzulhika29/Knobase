@@ -1,16 +1,17 @@
 import { chatIsSimulated, searchIsSimulated } from "@knobase/core/ai/catalog";
 import { createAi } from "@knobase/core/ai/index";
 import { createDb } from "@knobase/core/db/client";
-import { findStaleDocuments } from "@knobase/core/documents";
+import { cleanUp, findStaleDocuments } from "@knobase/core/documents";
 import { loadEnv } from "@knobase/core/env";
 import { createQueue } from "@knobase/core/queue";
-import { ingestDocument, markFailed } from "@knobase/core/rag/ingest";
+import { indexTag, ingestDocument, markFailed } from "@knobase/core/rag/ingest";
 import { clearOldRateLimits } from "@knobase/core/rate-limit";
 import { createDiskStore } from "@knobase/core/storage";
+import { createVectors } from "@knobase/core/vectors/index";
 
 const env = loadEnv();
 const { db, pool } = createDb(env.DATABASE_URL, 5);
-const deps = { db, ai: createAi(env), store: createDiskStore(env.STORAGE_DIR) };
+const deps = { db, ai: createAi(env), store: createDiskStore(env.STORAGE_DIR), vectors: createVectors(env, db) };
 const queue = await createQueue(env.DATABASE_URL, { worker: true });
 
 await queue.work(async (documentId, lastAttempt) => {
@@ -24,9 +25,11 @@ await queue.work(async (documentId, lastAttempt) => {
   }
 });
 
+await queue.workCleanup((target) => cleanUp(deps, target));
+
 async function maintain() {
   try {
-    for (const id of await findStaleDocuments(db, deps.ai.embedder.model)) await queue.enqueue(id);
+    for (const id of await findStaleDocuments(db, indexTag(deps.vectors, deps.ai.embedder))) await queue.enqueue(id);
     await clearOldRateLimits(db);
   } catch (error) {
     console.error("[worker] pemeliharaan gagal:", error);

@@ -6,6 +6,8 @@ import { createProject, deleteProject, getProject, listProjects, updateProject }
 import { testDb } from "./helpers.ts";
 
 const { db, newWorkspace } = testDb();
+const cleaned: unknown[] = [];
+const queue = { cleanup: async (target: unknown) => void cleaned.push(target) };
 
 test("project baru langsung punya persona default", async () => {
   const ws = await newWorkspace();
@@ -21,7 +23,7 @@ test("workspace lain tidak bisa membaca, mengubah, atau menghapus", async () => 
   const p = await createProject(db, a, { name: "Rahasia" });
   expect(await getProject(db, b, p.id)).toBeNull();
   expect(await updateProject(db, b, p.id, { name: "Dibajak" })).toBeNull();
-  expect(await deleteProject(db, b, p.id)).toBe(false);
+  expect(await deleteProject({ db, queue }, b, p.id)).toBe(false);
   expect(await listProjects(db, b)).toEqual([]);
   expect((await getProject(db, a, p.id))?.name).toBe("Rahasia");
 });
@@ -41,6 +43,8 @@ test("id yang bukan UUID dianggap tidak ada, bukan galat database", async () => 
 test("hapus project milik sendiri", async () => {
   const ws = await newWorkspace();
   const p = await createProject(db, ws, { name: "Sementara" });
-  expect(await deleteProject(db, ws, p.id)).toBe(true);
+  expect(await deleteProject({ db, queue }, ws, p.id)).toBe(true);
   expect(await getProject(db, ws, p.id)).toBeNull();
+  // Hanya penghapusan yang berhasil yang membuang datanya; percobaan workspace lain di atas tidak.
+  expect(cleaned).toEqual([{ workspaceId: ws, projectId: p.id }]);
 });

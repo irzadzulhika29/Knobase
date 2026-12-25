@@ -81,6 +81,8 @@ export const document = pgTable(
     status: text("status").$type<DocumentStatus>().notNull().default("queued"),
     error: text("error"),
     chunkCount: integer("chunk_count").notNull().default(0),
+    /** Tempat vektor dan model embedding yang dipakai, lihat `indexTag`. */
+    indexedWith: text("indexed_with"),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
@@ -104,7 +106,6 @@ export const chunk = pgTable(
       .notNull()
       .generatedAlwaysAs((): SQL => sql`to_tsvector('simple', coalesce(heading, '') || ' ' || text)`),
     embedding: vector("embedding", { dimensions: EMBEDDING_DIM }).notNull(),
-    embeddingModel: text("embedding_model").notNull(),
   },
   (t) => [
     unique("chunk_document_ordinal_uq").on(t.documentId, t.ordinal),

@@ -22,6 +22,7 @@ import { createProject, updateProject } from "../packages/core/src/projects.ts";
 import { ingestDocument } from "../packages/core/src/rag/ingest.ts";
 import { retrieve } from "../packages/core/src/rag/retrieve.ts";
 import { createDiskStore } from "../packages/core/src/storage.ts";
+import { createVectors } from "../packages/core/src/vectors/index.ts";
 
 type Question = { q: string; find?: string; expect?: string[] };
 
@@ -31,6 +32,7 @@ const ai = createAi(env);
 const here = import.meta.dirname;
 
 const { db, pool } = createDb(await recreateLocalDatabase("knobase_eval"));
+const vectors = createVectors(env, db);
 const folder = await mkdtemp(join(tmpdir(), "knobase-eval-"));
 let failed = false;
 try {
@@ -38,7 +40,7 @@ try {
   const workspaceId = randomUUID();
   await db.insert(organization).values({ id: workspaceId, name: "Evaluasi", slug: workspaceId, createdAt: new Date() });
   const { id: projectId } = await createProject(db, workspaceId, { name: "Kopi Sinar Pagi" });
-  const queue = { enqueue: (id: string) => ingestDocument({ db, ai, store }, id) };
+  const queue = { enqueue: (id: string) => ingestDocument({ db, ai, store, vectors }, id) };
   for (const name of await readdir(join(here, "docs"))) {
     await uploadDocument({ db, store, queue }, workspaceId, projectId, { name, bytes: await readFile(join(here, "docs", name)) });
   }
@@ -53,7 +55,7 @@ try {
 
   const missed: string[] = [];
   for (const { q, find } of answerable) {
-    const chunks = await retrieve({ db, ai }, { workspaceId, projectId, query: q });
+    const chunks = await retrieve({ db, ai, vectors }, { workspaceId, projectId, query: q });
     if (!chunks.some((c) => c.text.includes(find!))) missed.push(q);
   }
   const hits = answerable.length - missed.length;
@@ -68,7 +70,7 @@ try {
     await updateProject(db, workspaceId, projectId, { chatModel: model.id });
     const ask = async (question: string) => {
       let text = "";
-      for await (const event of chat({ db, ai, monthlyCredits: 1_000_000 }, { workspaceId, projectId, channel: "api", message: question })) {
+      for await (const event of chat({ db, ai, vectors, monthlyCredits: 1_000_000 }, { workspaceId, projectId, channel: "api", message: question })) {
         if (event.type === "delta") text += event.text;
         if (event.type === "error") throw new Error(event.message);
         if (event.type === "done") return { text, answered: event.answered };

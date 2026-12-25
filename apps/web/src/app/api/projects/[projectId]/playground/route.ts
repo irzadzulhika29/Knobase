@@ -11,11 +11,11 @@ export async function POST(request: Request, { params }: RouteContext<"/api/proj
     if (bodyTooLarge(request, 32 * 1024)) return apiError(413, "too_large", "Pesannya terlalu panjang.");
     const input = body.safeParse(await request.json().catch(() => null));
     if (!input.success) return apiError(400, "invalid_body", "Pesan tidak terbaca.");
-    const { db, ai, env } = services();
+    const { db, ai, vectors, env } = services();
     const abort = new AbortController();
     request.signal.addEventListener("abort", () => abort.abort(), { once: true });
     const events = chat(
-      { db, ai, monthlyCredits: env.MONTHLY_CREDITS },
+      { db, ai, vectors, monthlyCredits: env.MONTHLY_CREDITS },
       { workspaceId, projectId: (await params).projectId, channel: "playground", signal: abort.signal, ...input.data },
     );
     const first = await events.next();

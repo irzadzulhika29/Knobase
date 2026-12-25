@@ -8,6 +8,7 @@ import type { MessageSource } from "@knobase/core/db/schema/index";
 import { getPersona } from "@knobase/core/personas";
 import { getProject } from "@knobase/core/projects";
 import { hitRateLimit } from "@knobase/core/rate-limit";
+import type { VectorStore } from "@knobase/core/vectors/types";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import { z } from "zod";
 export type ApiDeps = {
   db: Db;
   ai: Ai;
+  vectors: VectorStore;
   monthlyCredits: number;
   trustProxy: boolean;
   widgetFile: string;

@@ -7,6 +7,8 @@ import { fakeEmbedder, fakeReranker } from "../src/ai/fake.ts";
 import type { Embedder } from "../src/ai/types.ts";
 import { chunk, document } from "../src/db/schema/index.ts";
 import {
+  type CleanupTarget,
+  cleanUp,
   deleteDocument,
   findStaleDocuments,
   listDocuments,
@@ -14,27 +16,35 @@ import {
   storageKey,
   uploadDocument,
 } from "../src/documents.ts";
-import { createProject } from "../src/projects.ts";
-import { ingestDocument } from "../src/rag/ingest.ts";
+import { createProject, deleteProject } from "../src/projects.ts";
+import { indexTag, ingestDocument } from "../src/rag/ingest.ts";
 import { retrieve } from "../src/rag/retrieve.ts";
 import { createDiskStore } from "../src/storage.ts";
+import { localVectors } from "../src/vectors/local.ts";
+import type { VectorStore } from "../src/vectors/types.ts";
 import { testDb } from "./helpers.ts";
 
 const { db, newWorkspace } = testDb();
 const ai = { embedder: fakeEmbedder, reranker: fakeReranker };
+const vectors = localVectors(db);
+const tag = indexTag(vectors, fakeEmbedder);
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 async function setup() {
   const store = createDiskStore(await mkdtemp(join(tmpdir(), "knobase-")));
   const queued: string[] = [];
-  const queue = { enqueue: async (id: string) => void queued.push(id) };
+  const removed: CleanupTarget[] = [];
+  const queue = {
+    enqueue: async (id: string) => void queued.push(id),
+    cleanup: async (target: CleanupTarget) => void removed.push(target),
+  };
   const ws = await newWorkspace();
   const { id: projectId } = await createProject(db, ws, { name: "Toko" });
-  const deps = { db, store, queue, ai };
+  const deps = { db, store, queue, ai, vectors };
   const upload = (name: string, text: string) => uploadDocument(deps, ws, projectId, { name, bytes: bytes(text) });
   const chunksOf = (id: string) => db.select().from(chunk).where(eq(chunk.documentId, id));
   const statusOf = async (id: string) => (await db.select().from(document).where(eq(document.id, id)))[0];
-  return { deps, store, queued, ws, projectId, upload, chunksOf, statusOf };
+  return { deps, store, queued, removed, ws, projectId, upload, chunksOf, statusOf };
 }
 
 test("unggah masuk queue lalu siap dipakai, dan proses ulang tidak menggandakan potongan", async () => {
@@ -89,7 +99,61 @@ test("file yang dihapus di tengah proses tidak meninggalkan potongan", async () 
   };
   await ingestDocument({ ...s.deps, ai: { embedder } }, doc.id);
   expect(await s.chunksOf(doc.id)).toEqual([]);
+  expect(s.removed).toEqual([{ workspaceId: s.ws, projectId: s.projectId, documentId: doc.id }]);
+  for (const target of [...s.removed, ...s.removed]) await cleanUp(s.deps, target);
   await expect(s.store.get(storageKey(doc))).rejects.toThrow();
+});
+
+/** Tempat vektor yang tidak ikut terhapus bersama baris file, seperti Pinecone. */
+function remoteVectors() {
+  const saved = new Map<string, string>();
+  const store: VectorStore = {
+    name: "jauh",
+    replace: async (doc, chunks) => chunks.forEach((c) => saved.set(`${doc.projectId}/${doc.documentId}:${c.ordinal}`, c.text)),
+    search: async (scope) =>
+      [...saved].filter(([key]) => key.startsWith(scope.projectId)).map(([key, text]) => {
+        const id = key.split("/")[1]!;
+        return { id, documentId: id.split(":")[0]!, heading: null, page: null, text };
+      }),
+    deleteDocument: async (doc) => [...saved.keys()].forEach((key) => key.includes(doc.documentId) && saved.delete(key)),
+    deleteProject: async (scope) => [...saved.keys()].forEach((key) => key.startsWith(scope.projectId) && saved.delete(key)),
+  };
+  return { saved, store };
+}
+
+test("job hapus yang mendahului penulisan vektor tetap tidak menyisakan apa pun", async () => {
+  for (const removeProject of [false, true]) {
+    const s = await setup();
+    const doc = await s.upload("a.txt", "Isi yang akan dihapus");
+    const { saved, store } = remoteVectors();
+    const deps = { ...s.deps, vectors: store };
+    const slow: VectorStore = {
+      ...store,
+      async replace(target, chunks) {
+        if (removeProject) await deleteProject(deps, s.ws, s.projectId);
+        else await deleteDocument(deps, s.ws, s.projectId, doc.id);
+        for (const removed of s.removed) await cleanUp(deps, removed);
+        await store.replace(target, chunks);
+      },
+    };
+    await ingestDocument({ ...deps, vectors: slow }, doc.id);
+    expect(saved.size).toBe(0);
+  }
+});
+
+test("vektor sisa dari file yang sudah dihapus atau belum siap tidak pernah dipakai menjawab", async () => {
+  const s = await setup();
+  const { saved, store } = remoteVectors();
+  const deps = { ...s.deps, vectors: store };
+  const [gone, kept] = [await s.upload("lama.txt", "Harga lama 10.000"), await s.upload("baru.txt", "Harga baru 12.000")];
+  await ingestDocument(deps, gone.id);
+  await ingestDocument(deps, kept.id);
+  await deleteDocument(deps, s.ws, s.projectId, gone.id);
+  expect(saved.size).toBe(2);
+  const find = () => retrieve({ db, ai, vectors: store }, { workspaceId: s.ws, projectId: s.projectId, query: "harga" });
+  expect((await find()).map((c) => c.documentName)).toEqual(["baru.txt"]);
+  await db.update(document).set({ status: "processing" }).where(eq(document.id, kept.id));
+  expect(await find()).toEqual([]);
 });
 
 test("gangguan sementara dilempar supaya queue mencoba lagi", async () => {
@@ -113,10 +177,10 @@ test("file tertinggal dan file dengan model embedding lama ditemukan untuk dipro
   const ready = await s.upload("a.txt", "Sudah siap");
   await ingestDocument(s.deps, ready.id);
   const waiting = await s.upload("b.txt", "Masih menunggu");
-  expect(await findStaleDocuments(db, fakeEmbedder.model)).not.toContain(ready.id);
+  expect(await findStaleDocuments(db, tag)).not.toContain(ready.id);
   expect(await findStaleDocuments(db, "model-baru")).toContain(ready.id);
-  expect(await findStaleDocuments(db, fakeEmbedder.model)).not.toContain(waiting.id);
-  expect(await findStaleDocuments(db, fakeEmbedder.model, new Date(Date.now() + 3_600_000))).toContain(waiting.id);
+  expect(await findStaleDocuments(db, tag)).not.toContain(waiting.id);
+  expect(await findStaleDocuments(db, tag, new Date(Date.now() + 3_600_000))).toContain(waiting.id);
 });
 
 test("pencarian dibatasi ke satu project dan menemukan kode produk persis", async () => {
@@ -127,11 +191,11 @@ test("pencarian dibatasi ke satu project dan menemukan kode produk persis", asyn
   await ingestDocument(a.deps, doc.id);
   await ingestDocument(b.deps, other.id);
 
-  const found = await retrieve({ db, ai }, { workspaceId: a.ws, projectId: a.projectId, query: "apa itu SKU-8841?" });
+  const found = await retrieve({ db, ai, vectors }, { workspaceId: a.ws, projectId: a.projectId, query: "apa itu SKU-8841?" });
   expect(found[0]).toMatchObject({ heading: "Grinder", documentName: "katalog.md" });
   expect(found.length).toBeLessThanOrEqual(6);
   expect(found.every((c) => c.documentId === doc.id)).toBe(true);
-  expect(await retrieve({ db, ai }, { workspaceId: b.ws, projectId: a.projectId, query: "SKU-8841" })).toEqual([]);
+  expect(await retrieve({ db, ai, vectors }, { workspaceId: b.ws, projectId: a.projectId, query: "SKU-8841" })).toEqual([]);
 });
 
 test("pencarian tetap jalan saat rerank gagal atau pertanyaannya hanya tanda baca", async () => {
@@ -140,6 +204,6 @@ test("pencarian tetap jalan saat rerank gagal atau pertanyaannya hanya tanda bac
   await ingestDocument(s.deps, doc.id);
   const broken = { embedder: fakeEmbedder, reranker: { rerank: () => Promise.reject(new Error("mati")) } };
   const scope = { workspaceId: s.ws, projectId: s.projectId };
-  expect(await retrieve({ db, ai: broken }, { ...scope, query: "jam buka" })).toHaveLength(1);
-  await expect(retrieve({ db, ai }, { ...scope, query: "?? ' & | !" })).resolves.toHaveLength(1);
+  expect(await retrieve({ db, ai: broken, vectors }, { ...scope, query: "jam buka" })).toHaveLength(1);
+  await expect(retrieve({ db, ai, vectors }, { ...scope, query: "?? ' & | !" })).resolves.toHaveLength(1);
 });
