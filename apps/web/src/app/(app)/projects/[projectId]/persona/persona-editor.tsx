@@ -48,7 +48,7 @@ export function PersonaEditor({ projectId, saved, savedModel, models, note }: Pr
       <div className="flex items-start gap-6">
         <form onSubmit={submit} className="min-w-0 grow">
           <Card>
-            <SheetBody className="max-w-3xl space-y-6 md:pt-6">
+            <SheetBody className="@container max-w-3xl space-y-6 md:pt-6">
               {error && <Notice kind="error">{error}</Notice>}
               <TextField
                 label="Nama bot"
@@ -83,7 +83,7 @@ export function PersonaEditor({ projectId, saved, savedModel, models, note }: Pr
                 <h2 aria-hidden="true" className="mb-4 font-display text-lg font-bold">
                   Hasil jawaban
                 </h2>
-                <AnswerFields value={form} onChange={(change) => setForm((old) => ({ ...old, ...change }))} className="sm:grid-cols-3" />
+                <AnswerFields value={form} onChange={(change) => setForm((old) => ({ ...old, ...change }))} className="@xl:grid-cols-3" />
               </fieldset>
               <TextArea
                 label="Sapaan awal"
@@ -153,7 +153,7 @@ export function PersonaEditor({ projectId, saved, savedModel, models, note }: Pr
             </div>
           </Card>
         </form>
-        <aside className="sticky top-29 hidden h-[calc(100dvh-8.75rem)] w-[380px] shrink-0 2xl:flex">
+        <aside className="sticky top-29 hidden h-[max(440px,calc(100dvh-14.5rem))] w-[340px] shrink-0 xl:flex 2xl:w-[380px]">
           <ChatPanel
             projectId={projectId}
             botName={saved.botName}

@@ -187,6 +187,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(page.getByRole("row", { name: /Website/ })).toHaveCount(0);
     await page.getByRole("link", { name: /1 tidak terjawab/ }).click();
     await expect(page.getByText("Jawabannya tidak ada di file project ini.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Buka File" })).toHaveAttribute("href", new RegExp("/projects/[^/]+/file$"));
     await expectAccessible(page);
     await page.goto(`${project}/channel`);
     await expect(page.getByText("Terpasang")).toBeVisible();
@@ -199,7 +200,11 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(main.getByRole("link", { name: /Boleh bawa kucing ke kedai\?.*Website/ })).toBeVisible();
     await expect(main.getByRole("link", { name: /faq\.md.*siap/ })).toBeVisible();
     await expect(main.getByRole("row").last()).toHaveText(/\S+35$/);
+    // Widgetnya sudah terpasang, jadi tidak ditawarkan lagi.
+    await expect(main.getByRole("link", { name: "Ambil kodenya" })).toHaveCount(0);
     await expectAccessible(page);
+    await main.getByRole("link", { name: /tidak terjawab di Kopi Sinar Pagi/ }).click();
+    await page.waitForURL("**/percakapan?tampil=tidak-terjawab");
 
     const search = page.getByLabel("Cari project");
     await search.fill("teh");

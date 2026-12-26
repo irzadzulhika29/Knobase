@@ -78,7 +78,7 @@ export async function savePersonaAction(projectId: string, input: PersonaInput, 
   return attempt(async () => {
     const model = modelId === undefined ? undefined : findModel(modelId);
     if (modelId !== undefined && (!model || !isAvailable(env, model))) {
-      throw new UserError("model_unavailable", "Model ini belum aktif di server.");
+      throw new UserError("model_unavailable", "Model ini belum tersedia. Pilih model lain.");
     }
     await db.transaction(async (tx) => {
       if (!(await updatePersona(tx, workspaceId, projectId, input))) throw gone();

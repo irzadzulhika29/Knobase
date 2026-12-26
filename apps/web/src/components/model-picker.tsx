@@ -45,7 +45,7 @@ export function ModelPicker({ models, value, onChange, note, look }: Props) {
           <span className="block font-medium">{model.label}</span>
           {(detailed || !model.available) && (
             <span className="mt-0.5 block text-[13px] leading-snug text-muted">
-              {model.available ? model.description : "Belum aktif. API key-nya belum dipasang di server."}
+              {model.available ? model.description : "Belum tersedia"}
             </span>
           )}
         </span>

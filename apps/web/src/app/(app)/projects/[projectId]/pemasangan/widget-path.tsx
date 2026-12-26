@@ -46,7 +46,7 @@ export function WidgetPath({ projectId, apiUrl, accentColor, origins, keys, bot 
             <FirstKey projectId={projectId} />
           )}
         </Step>
-        <Step number={3} title="Buka websitemu" text="Ikon chat muncul di kanan bawah. Kalau tidak muncul, buka konsol browser: penyebabnya tertulis di sana, biasanya domain yang belum terdaftar." />
+        <Step number={3} title="Buka websitemu" text="Ikon chat muncul di kanan bawah. Kalau tidak muncul, pastikan alamat websitemu sama persis dengan domain di langkah 1." />
         {publicKey && (
           <details className="mt-2 border-t border-line pt-3">
             <summary className="mx-5 w-fit cursor-pointer rounded-lg py-2 text-sm font-semibold text-accent-deep md:mx-6">Kelola key publik</summary>

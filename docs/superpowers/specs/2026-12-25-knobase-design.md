@@ -125,12 +125,12 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 │ ╭ Knobase ───────╮ ╭ (Cari project)              (RP) Nama ⌄ ╮   │
 │ │ ▦ Ringkasan    │ ╰──────────────────────────────────────────╯   │
 │ │ ▣ Semua project│ Ringkasan                      [+ Project baru]│
-│ │ ▥ Pemakaian    │ ╭ 3 ────╮ ╭ 103 ──╮ ╭ Aktivitas ───────╮       │
-│ │ ────────────── │ ╰───────╯ ╰───────╯ │                  │       │
-│ │ (menu project) │ ╭ 168 ──╮ ╭ 3 ────╮ │                  │       │
-│ │ Kredit 286/500 │ ╰───────╯ ╰───────╯ ╰──────────────────╯       │
-│ │ Pengaturan ... │ ╭ Percakapan ─────╮ ╭ File ────────────╮       │
-│ │                │ ╭ Pasang ─────────╮ ╭ Kesiapan bot ────╮       │
+│ │ ▥ Pemakaian    │ ╭ Tidak terjawab ─╮ ╭ Aktivitas ───────╮       │
+│ │ ────────────── │ ╰─────────────────╯ │                  │       │
+│ │ (menu project) │ ╭ 103 ──╮ ╭ 168 ──╮ │                  │       │
+│ │                │ ╰───────╯ ╰───────╯ ╰──────────────────╯       │
+│ │                │ ╭ Percakapan ─────╮ ╭ File ────────────╮       │
+│ │ Kredit 286/500 │ ╭ Pasang ─────────╮ ╭ Kesiapan bot ────╮       │
 │ ╰────────────────╯ ╰─────────────────╯ ╰──────────────────╯       │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -146,6 +146,8 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 - **Masuk dan daftar:** kartu dua sisi, form di kiri dan ilustrasi di kanan, setinggi layar sehingga tidak perlu digulir. Bubble chat di ilustrasi muncul satu per satu, lalu diam; tanpa animasi bila pengguna memilih gerak dikurangi. Tidak ada tombol masuk lewat Google atau Facebook karena belum didukung.
 - **Playground:** ruang chat selebar halaman dengan isi di tengah. Hasil jawaban (sumber, panjang, gaya, bahasa) diatur dari tombol di dalam kotak ketik dan langsung tersimpan. Model yang dipilih di sini hanya untuk mencoba: tidak disimpan, dan layar menyebut model mana yang dipakai pelanggan.
 - **Model AI:** diatur di Persona dan disimpan di `project.chat_model` bersama tombol Simpan. Widget dan API selalu membaca nilai itu; permintaan dari luar tidak bisa memilih model sendiri.
+- **Ringkasan:** pertanyaan yang tidak terjawab paling menonjol dan dirinci per project, karena hanya itu yang bisa langsung ditindaklanjuti. Kartu pemasangan menyebut project yang filenya siap tetapi belum terpasang, dan hilang bila semuanya sudah.
+- **Menu akun:** Pengaturan, Bantuan, dan Keluar ada di menu kanan atas. Di layar kecil juga ada di laci menu.
 - **Menggulir:** header dan sidebar tetap di tempat, dan isi halaman menghilang di garis bawah header. Scrollbar tipis tanpa jalur.
 - **Layar kecil:** ilustrasi masuk disembunyikan, sidebar menjadi laci, dan tabel menjadi daftar kartu.
 - Semua nilai disimpan sebagai token Tailwind di satu tempat. Warna widget dipilih pemilik project.

@@ -141,7 +141,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, 
               <BotBubble key={index}>
                 {turn.text ? <Markdown>{turn.text}</Markdown> : <span className="text-muted">Sedang mencari jawaban</span>}
                 {turn.sources && <Sources sources={turn.sources} />}
-                {turn.answered === false && <UnansweredNote />}
+                {turn.answered === false && <UnansweredNote projectId={projectId} />}
               </BotBubble>
             ),
           )}

@@ -1,6 +1,6 @@
-import { and, count, desc, eq, gte, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db/client.ts";
-import { conversation, document, message, project, usageEvent } from "./db/schema/index.ts";
+import { apiKey, conversation, document, message, project, usageEvent } from "./db/schema/index.ts";
 
 const DAY = 86_400_000;
 const TIME_ZONE = "Asia/Jakarta";
@@ -18,7 +18,7 @@ export async function getOverview(db: Db, workspaceId: string, now = new Date())
     sql<string>`to_char(${column} at time zone ${sql.raw(`'${TIME_ZONE}'`)}, 'YYYY-MM-DD')`;
   const total = sql<number>`count(*)::int`;
 
-  const [[totals], talks, replies, [missed], recentConversations, recentFiles] = await Promise.all([
+  const [[totals], talks, replies, missed, [toInstall], recentConversations, recentFiles] = await Promise.all([
     db
       .select({
         projects: sql<number>`(select count(*)::int from ${project} where ${project.workspaceId} = ${workspaceId})`,
@@ -38,9 +38,27 @@ export async function getOverview(db: Db, workspaceId: string, now = new Date())
       .where(and(eq(usageEvent.workspaceId, workspaceId), gte(usageEvent.createdAt, since)))
       .groupBy(sql`1`),
     db
-      .select({ total: count() })
+      .select({ projectId: project.id, projectName: project.name, total: count() })
       .from(message)
-      .where(and(eq(message.workspaceId, workspaceId), eq(message.answered, false), gte(message.createdAt, midnight(dayKeys[7]!)))),
+      .innerJoin(conversation, eq(conversation.id, message.conversationId))
+      .innerJoin(project, eq(project.id, conversation.projectId))
+      .where(and(eq(message.workspaceId, workspaceId), eq(message.answered, false), gte(message.createdAt, midnight(dayKeys[7]!))))
+      .groupBy(project.id)
+      .orderBy(desc(count()), asc(project.name)),
+    // Project dengan file siap terbanyak yang belum punya domain dan key publik.
+    db
+      .select({ id: project.id, name: project.name })
+      .from(project)
+      .innerJoin(document, and(eq(document.projectId, project.id), eq(document.status, "ready")))
+      .where(
+        and(
+          eq(project.workspaceId, workspaceId),
+          sql`not (cardinality(${project.allowedOrigins}) > 0 and exists (select 1 from ${apiKey} where ${apiKey.projectId} = ${project.id} and ${apiKey.kind} = 'pk' and ${apiKey.revokedAt} is null))`,
+        ),
+      )
+      .groupBy(project.id)
+      .orderBy(desc(count()), asc(project.name))
+      .limit(1),
     db
       .select({
         id: conversation.id,
@@ -85,7 +103,9 @@ export async function getOverview(db: Db, workspaceId: string, now = new Date())
     days,
     week: sum(days),
     previousWeek: sum(all.slice(0, 7)),
-    unanswered: missed!.total,
+    unanswered: missed.reduce((n, row) => n + row.total, 0),
+    unansweredByProject: missed,
+    toInstall: toInstall ?? null,
     recentConversations,
     recentFiles,
   };

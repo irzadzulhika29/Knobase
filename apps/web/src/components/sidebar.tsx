@@ -10,7 +10,7 @@ export function Sidebar({ projects, usage }: Props) {
     <div className="flex grow flex-col px-4 pb-4">
       <SidebarNav projects={projects} />
       <div className="mt-auto pt-6">
-        <Link href="/pemakaian" className="mb-3 block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-wash">
+        <Link href="/pemakaian" className="block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-wash max-lg:mb-3">
           <span className="mb-2 flex items-baseline justify-between gap-2 text-[13px]">
             <span className="text-muted">Kredit bulan ini</span>
             <span className="font-semibold tabular-nums">
@@ -19,7 +19,8 @@ export function Sidebar({ projects, usage }: Props) {
           </span>
           <CreditMeter {...usage} />
         </Link>
-        <div className="border-t border-line pt-3">
+        {/* Di layar lebar, menu akun di kanan atas sudah memuat isinya. */}
+        <div className="border-t border-line pt-3 lg:hidden">
           <AccountNav />
         </div>
       </div>

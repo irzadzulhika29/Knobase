@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { conversation, document, message, usageEvent } from "../src/db/schema/index.ts";
+import { createApiKey, revokeApiKey } from "../src/api-keys.ts";
+import { conversation, document, message, project as projectTable, usageEvent } from "../src/db/schema/index.ts";
 import { getOverview } from "../src/overview.ts";
 import { createProject } from "../src/projects.ts";
 import { testDb } from "./helpers.ts";
@@ -21,7 +23,7 @@ async function talk(workspaceId: string, projectId: string, at: Date, question: 
 
 test("workspace kosong tetap mendapat tujuh hari bernilai nol", async () => {
   const overview = await getOverview(db, await newWorkspace(), now);
-  expect(overview).toMatchObject({ projects: 0, files: 0, filesReady: 0, unanswered: 0, recentConversations: [], recentFiles: [] });
+  expect(overview).toMatchObject({ projects: 0, files: 0, filesReady: 0, unanswered: 0, unansweredByProject: [], toInstall: null, recentConversations: [], recentFiles: [] });
   expect(overview.week).toEqual({ conversations: 0, replies: 0 });
   expect(overview.days.map((d) => d.day)).toEqual([
     "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24",
@@ -49,6 +51,8 @@ test("angka dihitung per hari Jakarta, dibanding pekan sebelumnya, dan hanya unt
     files: 2,
     filesReady: 1,
     unanswered: 1,
+    unansweredByProject: [{ projectId: project.id, projectName: "Kopi", total: 1 }],
+    toInstall: { id: project.id, name: "Kopi" },
     week: { conversations: 2, replies: 2 },
     previousWeek: { conversations: 1, replies: 1 },
   });
@@ -63,4 +67,45 @@ test("angka dihitung per hari Jakarta, dibanding pekan sebelumnya, dan hanya unt
     ["Kopi", "Sudah lama?"],
   ]);
   expect(overview.recentFiles.map((f) => f.name)).toEqual(["baru.md", "faq.md"]);
+});
+
+test("yang tidak terjawab dirinci per project, dari yang terbanyak", async () => {
+  const workspaceId = await newWorkspace();
+  const kopi = await createProject(db, workspaceId, { name: "Kopi" });
+  const teh = await createProject(db, workspaceId, { name: "Teh" });
+  await talk(workspaceId, kopi.id, now, "Bisa bayar kripto?", false);
+  await talk(workspaceId, teh.id, now, "Ada matcha?", false);
+  await talk(workspaceId, teh.id, daysAgo(1), "Ada oolong?", false);
+
+  const { unanswered, unansweredByProject } = await getOverview(db, workspaceId, now);
+  expect(unanswered).toBe(3);
+  expect(unansweredByProject.map((row) => [row.projectName, row.total])).toEqual([["Teh", 2], ["Kopi", 1]]);
+});
+
+test("project yang ditawarkan untuk dipasang punya file siap dan belum terpasang", async () => {
+  const workspaceId = await newWorkspace();
+  const kopi = await createProject(db, workspaceId, { name: "Kopi" });
+  const teh = await createProject(db, workspaceId, { name: "Teh" });
+  const kosong = await createProject(db, workspaceId, { name: "Kosong" });
+  const file = { workspaceId, kind: "md" as const, size: 1, status: "ready" as const };
+  await db.insert(document).values([
+    { ...file, projectId: kopi.id, name: "a.md", sha256: "a", createdAt: daysAgo(3) },
+    { ...file, projectId: kopi.id, name: "b.md", sha256: "b", createdAt: daysAgo(3) },
+    // Lebih baru, tetapi filenya lebih sedikit.
+    { ...file, projectId: teh.id, name: "a.md", sha256: "a", createdAt: now },
+    { ...file, projectId: kosong.id, name: "a.md", sha256: "a", status: "failed", createdAt: now },
+  ]);
+  const offered = async () => (await getOverview(db, workspaceId, now)).toInstall?.name ?? null;
+  const install = async (projectId: string) => {
+    await db.update(projectTable).set({ allowedOrigins: ["https://contoh.test"] }).where(eq(projectTable.id, projectId));
+    return createApiKey(db, workspaceId, projectId, { kind: "pk", name: "Website" });
+  };
+
+  expect(await offered()).toBe("Kopi");
+  const { key } = await install(kopi.id);
+  expect(await offered()).toBe("Teh");
+  await install(teh.id);
+  expect(await offered()).toBeNull();
+  await revokeApiKey(db, workspaceId, kopi.id, key.id);
+  expect(await offered()).toBe("Kopi");
 });

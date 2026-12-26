@@ -6,7 +6,7 @@ import { ActivityChart } from "@/components/activity-chart";
 import { ButtonLink } from "@/components/button";
 import { Card, CardTitle, Swoosh } from "@/components/card";
 import { IconTile } from "@/components/icon-tile";
-import { Bot, CircleHelp, type IconType, MessageSquareText, Reply } from "@/components/icons";
+import { ChevronRight, CircleCheck, CircleHelp, type IconType, MessageSquareText, Reply } from "@/components/icons";
 import { Ring } from "@/components/ring";
 import { EmptyState, PageHeader } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
@@ -18,12 +18,13 @@ import { NewProjectButton } from "../projects/name-form";
 
 export const metadata: Metadata = { title: "Ringkasan" };
 
+const MAX_UNANSWERED_PROJECTS = 3;
+
 export default async function OverviewPage() {
   const { db } = services();
   const { workspaceId } = await requireWorkspace();
   const data = await getOverview(db, workspaceId);
-  const { week, previousWeek } = data;
-  const newest = data.recentFiles[0]?.projectId;
+  const { week, previousWeek, toInstall } = data;
 
   return (
     <>
@@ -38,18 +39,13 @@ export default async function OverviewPage() {
       ) : (
         <div className="@container flex flex-col gap-6">
           <div className="grid gap-3 sm:gap-4 @2xl:grid-cols-2 @2xl:gap-6">
-            <div className="grid grid-cols-2 auto-rows-fr gap-3 sm:gap-4">
-              <Stat icon={Bot} label="Project" value={data.projects}>
-                {formatNumber(data.filesReady)} file siap dipakai
-              </Stat>
+            <div className="grid grid-cols-2 grid-rows-[1fr_auto] gap-3 sm:gap-4">
+              <Unanswered total={data.unanswered} projects={data.unansweredByProject} />
               <Stat icon={MessageSquareText} label="Percakapan" value={week.conversations}>
                 <Change now={week.conversations} before={previousWeek.conversations} />
               </Stat>
               <Stat icon={Reply} label="Balasan bot" value={week.replies}>
                 <Change now={week.replies} before={previousWeek.replies} />
-              </Stat>
-              <Stat icon={CircleHelp} label="Tidak terjawab" value={data.unanswered}>
-                {data.unanswered === 0 ? "Semua terjawab pekan ini" : "Pekan ini, perlu ditambah di file"}
               </Stat>
             </div>
             <Card className="p-6">
@@ -91,15 +87,17 @@ export default async function OverviewPage() {
             </Card>
           </div>
 
-          <div className="grid gap-6 @2xl:grid-cols-2">
-            <section className="on-dark relative isolate flex flex-col items-start overflow-clip rounded-card bg-forest p-6 text-white shadow-card">
-              <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(22rem_16rem_at_100%_100%,rgb(86_225_108/0.5),transparent_70%)]" />
-              <h2 className="font-display text-xl font-bold">Pasang di website</h2>
-              <p className="mt-1 max-w-[36ch] text-white/80">Satu baris kode, dan pelanggan bisa bertanya langsung dari halamanmu.</p>
-              <div className="mt-auto pt-8">
-                <ButtonLink href={newest ? `/projects/${newest}/pemasangan` : "/projects"}>Ambil kodenya</ButtonLink>
-              </div>
-            </section>
+          <div className={`grid gap-6 ${toInstall ? "@2xl:grid-cols-2" : ""}`}>
+            {toInstall && (
+              <section className="on-dark relative isolate flex flex-col items-start overflow-clip rounded-card bg-forest p-6 text-white shadow-card">
+                <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(22rem_16rem_at_100%_100%,rgb(86_225_108/0.5),transparent_70%)]" />
+                <h2 className="font-display text-xl font-bold wrap-anywhere">Pasang {toInstall.name} di website</h2>
+                <p className="mt-1 max-w-[36ch] text-white/80">Satu baris kode, dan pelanggan bisa bertanya langsung dari halamanmu.</p>
+                <div className="mt-auto pt-8">
+                  <ButtonLink href={`/projects/${toInstall.id}/pemasangan`}>Ambil kodenya</ButtonLink>
+                </div>
+              </section>
+            )}
             <Card className="p-6">
               <CardTitle note="Bagian yang sudah beres">Kesiapan bot</CardTitle>
               <div className="mt-5 grid grid-cols-2 gap-4">
@@ -118,6 +116,43 @@ export default async function OverviewPage() {
         </div>
       )}
     </>
+  );
+}
+
+type UnansweredProps = { total: number; projects: { projectId: string; projectName: string; total: number }[] };
+
+/** Bagian utama halaman ini: satu-satunya angka yang langsung bisa ditindaklanjuti. */
+function Unanswered({ total, projects }: UnansweredProps) {
+  const rest = projects.length - MAX_UNANSWERED_PROJECTS;
+  return (
+    <Card className="col-span-2 flex flex-col p-5 sm:p-6">
+      <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-[-0.01em]">
+        <IconTile icon={total === 0 ? CircleCheck : CircleHelp} tone={total === 0 ? "green" : "amber"} />
+        Tidak terjawab
+      </h2>
+      <p className="mt-4 flex items-baseline gap-2.5">
+        <span className="font-display text-[48px] leading-none font-bold tabular-nums">{formatNumber(total)}</span>
+        <span className="text-soft">{total === 0 ? "Semua terjawab pekan ini" : "pertanyaan pekan ini"}</span>
+      </p>
+      {total > 0 && (
+        <ul className="-mx-2.5 mt-auto pt-3">
+          {projects.slice(0, MAX_UNANSWERED_PROJECTS).map((item) => (
+            <li key={item.projectId}>
+              <Link
+                href={`/projects/${item.projectId}/percakapan?tampil=tidak-terjawab`}
+                aria-label={`Lihat ${item.total} pertanyaan tidak terjawab di ${item.projectName}`}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-2.5 transition-colors hover:bg-wash"
+              >
+                <span className="min-w-0 grow truncate font-semibold">{item.projectName}</span>
+                <span className="text-soft tabular-nums">{formatNumber(item.total)}</span>
+                <ChevronRight className="size-[18px] shrink-0 text-muted" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+          {rest > 0 && <li className="px-2.5 pt-1 text-[13px] text-muted">dan {rest} project lain</li>}
+        </ul>
+      )}
+    </Card>
   );
 }
 
