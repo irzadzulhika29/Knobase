@@ -33,6 +33,7 @@ const server = createServer(async (req, res) => {
     const { prefixes } = JSON.parse(raw.toString());
     return send(200, prefixes.filter((p: string) => files.delete(p)).map((name: string) => ({ name })));
   }
+  if (path.startsWith("/object/upload/sign/")) return send(200, { url: `${path}?token=token-uji` });
   const key = path.replace(/^\/object\/(authenticated\/)?knobase-files\//, "");
   if (req.method === "POST") {
     files.set(key, raw);
@@ -85,4 +86,10 @@ test("bucket dibuat privat dengan batas 20 MB, dan bucket publik ditolak", async
   expect(await ensureBucket(options)).toBe("sudah ada");
   bucket!.public = true;
   await expect(ensureBucket(options)).rejects.toThrow("publik");
+});
+
+test("alamat unggah hanya berlaku untuk satu file dan tidak membawa key rahasia", async () => {
+  const url = await store.uploadUrl!("ws/p1/a");
+  expect(url).toContain("/object/upload/sign/knobase-files/ws/p1/a?token=token-uji");
+  expect(url).not.toContain("sb_secret");
 });

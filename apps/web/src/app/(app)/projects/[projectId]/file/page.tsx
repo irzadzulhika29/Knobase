@@ -9,6 +9,9 @@ export const metadata: Metadata = { title: "File" };
 
 export default async function FilesPage({ params }: PageProps<"/projects/[projectId]/file">) {
   const { workspaceId, project } = await requireProject((await params).projectId);
-  const documents = await listDocuments(services().db, workspaceId, project.id);
-  return <FileLibrary key={project.id} projectId={project.id} initial={documents.map(toFileRow)} />;
+  const { db, store } = services();
+  const documents = await listDocuments(db, workspaceId, project.id);
+  return (
+    <FileLibrary key={project.id} projectId={project.id} initial={documents.map(toFileRow)} direct={Boolean(store.uploadUrl)} />
+  );
 }

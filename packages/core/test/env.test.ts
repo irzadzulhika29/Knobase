@@ -23,3 +23,23 @@ test("migrasi hanya butuh DATABASE_URL, walau key layanan lain baru terisi sebag
   expect(databaseUrl({ ...minimal, PINECONE_API_KEY: "x" })).toBe(minimal.DATABASE_URL);
   expect(() => databaseUrl({})).toThrow("DATABASE_URL");
 });
+
+const vercel = { VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "knobase.vercel.app", SUPABASE_URL: "https://a.supabase.co", SUPABASE_SECRET_KEY: "x" };
+
+test("di Vercel, isi .env dari komputer langsung cocok dipakai", () => {
+  const url = (port: number) => `postgresql://postgres.abc:x@aws-1-ap-southeast-1.pooler.supabase.com:${port}/postgres`;
+  const local = { ...minimal, BETTER_AUTH_URL: "http://localhost:3001", API_URL: "http://localhost:4000", DATABASE_URL: url(5432) };
+  expect(parseEnv({ ...local, ...vercel })).toMatchObject({
+    JOBS: "inline",
+    TRUST_PROXY: true,
+    BETTER_AUTH_URL: "https://knobase.vercel.app",
+    API_URL: "https://knobase.vercel.app",
+    DATABASE_URL: url(6543),
+  });
+  expect(parseEnv({ ...local, ...vercel, BETTER_AUTH_URL: "https://knobase.contoh" })).toMatchObject({ BETTER_AUTH_URL: "https://knobase.contoh" });
+  expect(parseEnv(local)).toMatchObject({ JOBS: "worker", TRUST_PROXY: false, BETTER_AUTH_URL: local.BETTER_AUTH_URL, DATABASE_URL: url(5432) });
+});
+
+test("Vercel tanpa Supabase Storage ditolak, karena file di sana tidak bertahan", () => {
+  expect(() => parseEnv({ ...minimal, ...vercel, SUPABASE_URL: "", SUPABASE_SECRET_KEY: "" })).toThrow("SUPABASE_URL");
+});

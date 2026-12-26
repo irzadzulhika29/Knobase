@@ -44,6 +44,28 @@ File yang sudah diunggah diproses ulang otomatis saat tempat vektornya berganti,
 
 Batas paket gratis yang perlu diingat: Pinecone 100 project (namespace) dan 500 pengurutan ulang per bulan, Supabase 500 MB database, 1 GB file, 15 koneksi, dan dijeda bila sepi sekitar seminggu.
 
+## Deploy ke Vercel
+
+Dashboard, API publik, `widget.js`, dan pemrosesan file jalan di satu proyek Vercel. Vektor, database, dan file tetap di layanan pada tabel di atas, jadi semuanya harus sudah terisi dan `npm run db:migrate` sudah dijalankan.
+
+1. Push repo ke GitHub, lalu di Vercel pilih **Add New > Project** dan impor repo-nya.
+2. Isi **Root Directory** dengan `apps/web`. Setelan lain sudah ada di [vercel.json](apps/web/vercel.json).
+3. Di **Environment Variables**, tempel isi `.env`, lalu tambahkan `CRON_SECRET` berisi teks acak minimal 16 karakter.
+4. Klik **Deploy**.
+
+Yang disesuaikan sendiri saat jalan di Vercel ([env.ts](packages/core/src/env.ts)):
+
+| Variabel | Menjadi |
+|---|---|
+| `BETTER_AUTH_URL`, `API_URL` | Alamat produksi proyek, bila isinya kosong atau masih `localhost` |
+| `DATABASE_URL` | Port 6543, karena Session pooler hanya menampung 15 koneksi |
+| `JOBS` | `inline`: file diproses fungsi web setelah membalas, tanpa worker |
+| `TRUST_PROXY` | `true` |
+
+File diunggah browser langsung ke Supabase Storage, karena Vercel membatasi isi permintaan 4,5 MB. File yang gagal karena gangguan dicoba lagi selama halaman File terbuka, atau oleh `/api/cron` sekali sehari.
+
+Untuk mencoba susunan ini di komputer sendiri, set `E2E_SATU_SERVER=1` lalu jalankan `npm run test:e2e`.
+
 ## Mencoba widget di website lain
 
 1. Di menu **API & Pemasangan**, jalur **Widget siap pakai**, tambahkan domain `http://localhost:5500` lalu klik **Buat kode pemasangan**.

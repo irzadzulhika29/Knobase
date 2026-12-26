@@ -11,6 +11,10 @@ const schema = z.object({
   API_URL: z.url().default("http://localhost:4000"),
   API_PORT: z.coerce.number().int().default(4000),
   STORAGE_DIR: z.string().default("storage"),
+  /** worker: diproses `npm run worker`. inline: dikerjakan server web setelah membalas, untuk Vercel. */
+  JOBS: z.enum(["worker", "inline"]).default("worker"),
+  /** Kunci untuk /api/cron. Vercel mengirimnya sendiri bila variabel ini terisi. */
+  CRON_SECRET: optional,
   /** auto: provider asli dipakai bila key-nya ada. fake: selalu simulasi. */
   AI_MODE: z.enum(["auto", "fake"]).default("auto"),
   ANTHROPIC_API_KEY: optional,
@@ -56,14 +60,34 @@ const GROUPS: (keyof Env)[][] = [
 export function databaseUrl(source: Record<string, string | undefined>): string {
   const url = source.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL di .env belum diisi. Jalankan "npm run setup".');
-  if (/pooler\.supabase\.com:6543\b/.test(url)) {
+  if (!source.VERCEL && /pooler\.supabase\.com:6543\b/.test(url)) {
     throw new Error("DATABASE_URL memakai transaction pooler. Pakai Session pooler Supabase, port 5432.");
   }
   return url;
 }
 
+type Source = Record<string, string | undefined>;
+
+/** Menyesuaikan isi .env dari komputer sendiri, supaya bisa ditempel utuh di Vercel. */
+function forVercel(source: Source): Source {
+  if (!source.VERCEL) return source;
+  if (!source.SUPABASE_URL) throw new Error("SUPABASE_URL dan SUPABASE_SECRET_KEY wajib di Vercel, karena file di sana tidak bertahan.");
+  const site = `https://${source.VERCEL_PROJECT_PRODUCTION_URL}`;
+  const address = (value?: string) => (value && !/\/\/(localhost|127\.0\.0\.1)\b/.test(value) ? value : site);
+  return {
+    ...source,
+    JOBS: source.JOBS || "inline",
+    TRUST_PROXY: source.TRUST_PROXY || "true",
+    BETTER_AUTH_URL: address(source.BETTER_AUTH_URL),
+    API_URL: address(source.API_URL),
+    // Fungsi yang berumur pendek membuka banyak koneksi. Session pooler hanya menampung 15.
+    DATABASE_URL: source.DATABASE_URL?.replace(/(pooler\.supabase\.com):5432\b/, "$1:6543"),
+  };
+}
+
 /** Pesan galatnya hanya menyebut nama variabel, tidak pernah isinya. */
-export function parseEnv(source: Record<string, string | undefined>): Env {
+export function parseEnv(raw: Source): Env {
+  const source = forVercel(raw);
   const parsed = schema.safeParse(source);
   if (!parsed.success) {
     const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");

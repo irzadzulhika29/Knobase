@@ -9,6 +9,8 @@ export interface FileStore {
   get(key: string): Promise<Uint8Array>;
   /** Menghapus satu file, atau semua file di bawah awalan itu. */
   delete(key: string): Promise<void>;
+  /** Alamat sementara supaya browser mengunggah satu file ke `key`. Tidak ada di penyimpanan lokal. */
+  uploadUrl?(key: string): Promise<string>;
 }
 
 export function createDiskStore(root: string): FileStore {
@@ -57,6 +59,11 @@ export function createSupabaseStore(options: SupabaseStorageOptions): FileStore 
       const { data, error } = await bucket.download(key);
       check("baca", error);
       return new Uint8Array(await data!.arrayBuffer());
+    },
+    async uploadUrl(key) {
+      const { data, error } = await bucket.createSignedUploadUrl(key);
+      check("alamat unggah", error);
+      return data!.signedUrl;
     },
     async delete(key) {
       await remove([key]);

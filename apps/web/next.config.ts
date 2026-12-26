@@ -7,7 +7,7 @@ const envFile = join(process.cwd(), "../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config: NextConfig = {
-  transpilePackages: ["@knobase/core"],
+  transpilePackages: ["@knobase/core", "@knobase/api"],
   serverExternalPackages: ["pg", "pg-boss", "mammoth", "unpdf"],
   poweredByHeader: false,
   agentRules: false,
@@ -18,6 +18,15 @@ const config: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+    {
+      // Dipasang di website pelanggan. Salinannya dibuat saat `npm run build`.
+      source: "/widget.js",
+      headers: [
+        { key: "Cache-Control", value: "public, max-age=300" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
       ],
     },
   ],

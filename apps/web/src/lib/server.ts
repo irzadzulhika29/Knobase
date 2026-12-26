@@ -6,13 +6,19 @@ import { loadEnv } from "@knobase/core/env";
 import { createQueue, type Queue } from "@knobase/core/queue";
 import { createStore } from "@knobase/core/storage";
 import { createVectors } from "@knobase/core/vectors/index";
+import { attachDatabasePool } from "@vercel/functions";
 
 /** Koneksi disimpan di globalThis supaya hot reload tidak terus membuka yang baru. */
 const shared = globalThis as unknown as { knobaseDb?: ReturnType<typeof createDb>; knobaseQueue?: Promise<Queue> };
 
 function create() {
   const env = loadEnv();
-  const { db } = (shared.knobaseDb ??= createDb(env.DATABASE_URL, 4));
+  if (!shared.knobaseDb) {
+    shared.knobaseDb = createDb(env.DATABASE_URL, 4);
+    // Di Vercel, koneksi ditutup sebelum fungsinya dibekukan. Di tempat lain tidak berpengaruh.
+    attachDatabasePool(shared.knobaseDb.pool);
+  }
+  const { db } = shared.knobaseDb;
   return {
     env,
     db,

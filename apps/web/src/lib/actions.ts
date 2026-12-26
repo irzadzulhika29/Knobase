@@ -6,6 +6,7 @@ import { UserError } from "@knobase/core/errors";
 import { type AnswerOptions, type PersonaInput, updateAnswerOptions, updatePersona } from "@knobase/core/personas";
 import { createProject, deleteProject, updateProject } from "@knobase/core/projects";
 import { refresh } from "next/cache";
+import { runJobsAfterReply } from "./jobs";
 import { services } from "./server";
 import { requireWorkspace } from "./session";
 
@@ -43,6 +44,7 @@ export async function deleteProjectAction(projectId: string): Promise<Result> {
   const { db, queue } = services();
   return attempt(async () => {
     if (!(await deleteProject({ db, queue: await queue() }, workspaceId, projectId))) throw gone();
+    runJobsAfterReply();
     return undefined;
   });
 }
@@ -54,6 +56,7 @@ export async function deleteDocumentAction(projectId: string, documentId: string
   const { db, queue } = services();
   return attempt(async () => {
     if (!(await deleteDocument({ db, queue: await queue() }, workspaceId, projectId, documentId))) throw fileGone();
+    runJobsAfterReply();
     return undefined;
   });
 }
@@ -63,6 +66,7 @@ export async function retryDocumentAction(projectId: string, documentId: string)
   const { db, queue } = services();
   return attempt(async () => {
     if (!(await retryDocument({ db, queue: await queue() }, workspaceId, projectId, documentId))) throw fileGone();
+    runJobsAfterReply();
     return undefined;
   });
 }

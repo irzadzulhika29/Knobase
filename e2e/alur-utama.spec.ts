@@ -134,7 +134,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(page.getByRole("button", { name: `Hapus ${SITE}` })).toBeVisible();
     await page.getByRole("button", { name: "Buat kode pemasangan" }).click();
     snippet = await page.getByLabel("HTML", { exact: true }).innerText();
-    expect(snippet).toMatch(/^<script src="http:\/\/localhost:4100\/widget\.js" data-project="[\w-]{36}" data-key="pk_[\w-]{32}" async><\/script>$/);
+    expect(snippet).toMatch(/^<script src="http:\/\/localhost:(4100|3101)\/widget\.js" data-project="[\w-]{36}" data-key="pk_[\w-]{32}" async><\/script>$/);
     await page.getByRole("tab", { name: "Tag Manager" }).click();
     tagManagerSnippet = await page.getByLabel("Custom HTML", { exact: true }).innerText();
     await page.getByRole("button", { name: "Tutup pratinjau chat" }).click();
@@ -340,4 +340,10 @@ test("kiriman terlalu besar ditolak sebelum dibaca, juga tanpa content-length", 
   expect((await send("playground", chunked())).status).toBe(413);
   expect((await send("playground", JSON.stringify({ message: "a".repeat(200_000) }))).status).toBe(413);
   expect((await send("playground", JSON.stringify({ message: "Halo" }))).status).toBe(200);
+});
+
+test("penjadwal hanya jalan dengan kuncinya", async ({ request }) => {
+  expect((await request.get("/api/cron")).status()).toBe(401);
+  expect((await request.get("/api/cron", { headers: { authorization: "Bearer salah" } })).status()).toBe(401);
+  expect((await request.get("/api/cron", { headers: { authorization: "Bearer rahasia-uji" } })).status()).toBe(200);
 });

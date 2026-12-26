@@ -1,42 +1,21 @@
 import { chatIsSimulated, searchIsSimulated } from "@knobase/core/ai/catalog";
 import { createAi } from "@knobase/core/ai/index";
 import { createDb } from "@knobase/core/db/client";
-import { cleanUp, findStaleDocuments } from "@knobase/core/documents";
 import { loadEnv } from "@knobase/core/env";
+import { createJobs, MAINTAIN_EVERY_MS } from "@knobase/core/jobs";
 import { createQueue } from "@knobase/core/queue";
-import { indexTag, ingestDocument, markFailed } from "@knobase/core/rag/ingest";
-import { clearOldRateLimits } from "@knobase/core/rate-limit";
 import { createStore } from "@knobase/core/storage";
 import { createVectors } from "@knobase/core/vectors/index";
 
 const env = loadEnv();
 const { db, pool } = createDb(env.DATABASE_URL, 2);
-const deps = { db, ai: createAi(env), store: createStore(env), vectors: createVectors(env, db) };
+const jobs = createJobs({ db, ai: createAi(env), store: createStore(env), vectors: createVectors(env, db) });
 const queue = await createQueue(env.DATABASE_URL, { worker: true });
 
-await queue.work(async (documentId, lastAttempt) => {
-  const startedAt = Date.now();
-  try {
-    await ingestDocument(deps, documentId);
-    console.log(`[worker] ${documentId} selesai dalam ${Date.now() - startedAt} ms`);
-  } catch (error) {
-    if (lastAttempt) await markFailed(db, documentId, "File gagal diproses karena gangguan sistem. Coba lagi nanti.");
-    throw error;
-  }
-});
-
-await queue.workCleanup((target) => cleanUp(deps, target));
-
-async function maintain() {
-  try {
-    for (const id of await findStaleDocuments(db, indexTag(deps.vectors, deps.ai.embedder))) await queue.enqueue(id);
-    await clearOldRateLimits(db);
-  } catch (error) {
-    console.error("[worker] pemeliharaan gagal:", error);
-  }
-}
-await maintain();
-const timer = setInterval(maintain, 5 * 60_000);
+await queue.work(jobs.ingest);
+await queue.workCleanup(jobs.cleanup);
+await jobs.maintain(queue);
+const timer = setInterval(() => jobs.maintain(queue), MAINTAIN_EVERY_MS);
 
 const mode = (simulated: boolean) => (simulated ? "simulasi" : "aktif");
 console.log(`Worker siap. Pencarian: ${mode(searchIsSimulated(env))}, chat: ${mode(chatIsSimulated(env))}`);

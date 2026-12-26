@@ -20,7 +20,33 @@ const POLL_MS = 2000;
 type Sending = { key: string; name: string; size: number };
 type Problem = { key: string; name: string; message: string };
 
-export function FileLibrary({ projectId, initial }: { projectId: string; initial: FileRow[] }) {
+const asJson = (method: string, value: unknown): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(value),
+});
+
+/** Lewat server kita sendiri. */
+function uploadThroughServer(endpoint: string, file: File): Promise<Response> {
+  const body = new FormData();
+  body.append("file", file);
+  return fetch(endpoint, { method: "POST", body });
+}
+
+/** Langsung ke penyimpanan: Vercel menolak permintaan di atas 4,5 MB. Mengembalikan langkah yang gagal, atau yang terakhir. */
+async function uploadDirectly(endpoint: string, file: File): Promise<Response> {
+  const begun = await fetch(`${endpoint}/uploads`, asJson("POST", { name: file.name, size: file.size }));
+  if (!begun.ok) return begun;
+  const { documentId, url } = (await begun.json()) as { documentId: string; url: string };
+  const sent = await fetch(url, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: file });
+  // Galat dari penyimpanan bukan untuk pengguna.
+  if (!sent.ok) return new Response(null, { status: 502 });
+  return fetch(`${endpoint}/uploads`, asJson("PUT", { documentId, name: file.name }));
+}
+
+type Props = { projectId: string; initial: FileRow[]; direct: boolean };
+
+export function FileLibrary({ projectId, initial, direct }: Props) {
   const [files, setFiles] = useState(initial);
   const [sending, setSending] = useState<Sending[]>([]);
   const [problems, setProblems] = useState<Problem[]>([]);
@@ -57,9 +83,7 @@ export function FileLibrary({ projectId, initial }: { projectId: string; initial
     const key = crypto.randomUUID();
     setSending((list) => [...list, { key, name: file.name, size: file.size }]);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const response = await fetch(endpoint, { method: "POST", body });
+      const response = await (direct ? uploadDirectly : uploadThroughServer)(endpoint, file);
       if (!response.ok) {
         const reply = (await response.json().catch(() => null)) as { error?: { message: string } } | null;
         report(file.name, reply?.error?.message ?? "Gagal diunggah. Coba lagi.");

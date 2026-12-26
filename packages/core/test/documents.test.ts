@@ -7,10 +7,12 @@ import { fakeEmbedder, fakeReranker } from "../src/ai/fake.ts";
 import type { Embedder } from "../src/ai/types.ts";
 import { chunk, document } from "../src/db/schema/index.ts";
 import {
+  beginUpload,
   type CleanupTarget,
   cleanUp,
   deleteDocument,
   findStaleDocuments,
+  finishUpload,
   listDocuments,
   retryDocument,
   storageKey,
@@ -206,4 +208,46 @@ test("pencarian tetap jalan saat rerank gagal atau pertanyaannya hanya tanda bac
   const scope = { workspaceId: s.ws, projectId: s.projectId };
   expect(await retrieve({ db, ai: broken, vectors }, { ...scope, query: "jam buka" })).toHaveLength(1);
   await expect(retrieve({ db, ai, vectors }, { ...scope, query: "?? ' & | !" })).resolves.toHaveLength(1);
+});
+
+test("unggah langsung: file diperiksa setelah sampai, dan penyelesaian ganda tidak merusaknya", async () => {
+  const s = await setup();
+  const deps = { ...s.deps, store: { ...s.store, uploadUrl: async (key: string) => `https://penyimpanan.contoh/${key}` } };
+  const begin = (name = "faq.md") => beginUpload(deps, s.ws, s.projectId, { name, size: 10 });
+  const { documentId, url } = await begin();
+  const key = storageKey({ id: documentId, workspaceId: s.ws, projectId: s.projectId });
+  expect(url).toBe(`https://penyimpanan.contoh/${key}`);
+  // Unggahan yang ditinggalkan dibersihkan nanti.
+  expect(s.removed).toEqual([{ workspaceId: s.ws, projectId: s.projectId, documentId, onlyIfAbandoned: true }]);
+  const finish = (id = documentId, ws = s.ws) => finishUpload(deps, ws, s.projectId, { documentId: id, name: "faq.md" });
+  await expect(finish()).rejects.toMatchObject({ code: "not_uploaded" });
+
+  await s.store.put(key, bytes("# Jam\n\nBuka 08.00."));
+  await expect(finish(documentId, await newWorkspace())).rejects.toMatchObject({ code: "not_found" });
+  const [first, second] = await Promise.all([finish(), finish()]);
+  expect([first.id, second.id, (await finish()).id]).toEqual([documentId, documentId, documentId]);
+  expect(await s.store.get(key)).toEqual(bytes("# Jam\n\nBuka 08.00."));
+  await cleanUp(deps, s.removed[0]!);
+  expect(await s.store.get(key)).toEqual(bytes("# Jam\n\nBuka 08.00."));
+  await ingestDocument(deps, documentId);
+  expect(await s.statusOf(documentId)).toMatchObject({ status: "ready" });
+});
+
+test("unggah langsung yang ditolak atau ditinggalkan tidak menyisakan file", async () => {
+  const s = await setup();
+  const deps = { ...s.deps, store: { ...s.store, uploadUrl: async (key: string) => key } };
+  await s.upload("a.txt", "Halo dunia");
+  for (const [text, code] of [["Halo dunia", "duplicate"], ["", "empty_file"], ["\u0000\u0001", "unsupported_type"]] as const) {
+    const { documentId, url } = await beginUpload(deps, s.ws, s.projectId, { name: "b.txt", size: 10 });
+    await s.store.put(url, bytes(text));
+    await expect(finishUpload(deps, s.ws, s.projectId, { documentId, name: "b.txt" })).rejects.toMatchObject({ code });
+    await expect(s.store.get(url)).rejects.toThrow();
+  }
+  const { url } = await beginUpload(deps, s.ws, s.projectId, { name: "c.txt", size: 10 });
+  await s.store.put(url, bytes("ditinggalkan"));
+  await cleanUp(deps, s.removed.at(-1)!);
+  await expect(s.store.get(url)).rejects.toThrow();
+
+  await expect(beginUpload(deps, s.ws, s.projectId, { name: "d.txt", size: 20 * 1024 * 1024 + 1 })).rejects.toMatchObject({ code: "too_large" });
+  await expect(beginUpload(deps, await newWorkspace(), s.projectId, { name: "d.txt", size: 1 })).rejects.toMatchObject({ code: "not_found" });
 });

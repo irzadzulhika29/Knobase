@@ -20,7 +20,8 @@ export type ApiDeps = {
   vectors: VectorStore;
   monthlyCredits: number;
   trustProxy: boolean;
-  widgetFile: string;
+  /** Kosong bila `widget.js` disajikan di luar aplikasi ini. */
+  widgetFile?: string;
 };
 
 type Access = { keyId: string; kind: ApiKeyKind; workspaceId: string; projectId: string };
@@ -62,7 +63,7 @@ export function createApp(deps: ApiDeps) {
   app.get("/health", (c) => c.json({ ok: true }));
 
   app.get("/widget.js", async (c) => {
-    const body = await readFile(deps.widgetFile, "utf8").catch(() => null);
+    const body = deps.widgetFile && (await readFile(deps.widgetFile, "utf8").catch(() => null));
     if (!body) return error(c, 503, "widget_missing", 'Widget belum dibangun. Jalankan "npm run build -w @knobase/widget".');
     return c.body(body, 200, {
       "content-type": "text/javascript; charset=utf-8",
