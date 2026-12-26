@@ -12,11 +12,11 @@ type Props = {
   answers: Options;
   models: ModelOption[];
   savedModel: string;
-  note: ReactNode;
+  intro: ReactNode;
 };
 
 /** Model yang dipilih di sini hanya untuk mencoba; yang dipakai pelanggan disimpan lewat Persona. */
-export function PlaygroundChat({ projectId, bot, answers, models, savedModel, note }: Props) {
+export function PlaygroundChat({ projectId, bot, answers, models, savedModel, intro }: Props) {
   const [trial, setTrial] = useState<string>();
   const persona = (
     <Link href={`/projects/${projectId}/persona`} className="font-medium text-accent-deep underline underline-offset-2">
@@ -29,15 +29,13 @@ export function PlaygroundChat({ projectId, bot, answers, models, savedModel, no
       projectId={projectId}
       {...bot}
       modelId={trial}
+      intro={intro}
       note={
-        <>
-          {note}
-          {trial && (
-            <p role="status" className="mx-5 mt-4 rounded-xl bg-wash px-3.5 py-3 text-sm text-soft">
-              Kamu sedang mencoba {nameOf(trial)}. Pelanggan tetap dijawab {nameOf(savedModel)} sampai kamu menggantinya di {persona}.
-            </p>
-          )}
-        </>
+        trial && (
+          <p role="status" className="mx-5 mt-4 rounded-xl bg-wash px-3.5 py-3 text-sm text-soft">
+            Kamu sedang mencoba {nameOf(trial)}. Pelanggan tetap dijawab {nameOf(savedModel)} sampai kamu menggantinya di {persona}.
+          </p>
+        )
       }
       tools={
         <>
@@ -51,7 +49,7 @@ export function PlaygroundChat({ projectId, bot, answers, models, savedModel, no
           />
         </>
       }
-      className="h-[max(440px,calc(100dvh-15.5rem))]"
+      className="fit-screen grow"
     />
   );
 }

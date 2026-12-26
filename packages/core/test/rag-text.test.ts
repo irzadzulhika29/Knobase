@@ -1,6 +1,7 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import JSZip from "jszip";
 import { describe, expect, test } from "vitest";
 import { chunkSections } from "../src/rag/chunk.ts";
 import { detectKind, extract } from "../src/rag/extract.ts";
@@ -39,6 +40,23 @@ describe("ekstraksi", () => {
       { heading: "Pengiriman > Luar Jawa", text: "3 hari\n\n```\n# bukan heading\n```" },
       { heading: "Retur", text: "7 hari" },
     ]);
+  });
+
+  test("heading boleh ditutup #, dan baris jahat tidak membuat server macet", async () => {
+    expect(await extract("md", bytes("## Harga ##\n\nRp50.000"))).toEqual([{ heading: "Harga", text: "Rp50.000" }]);
+    const startedAt = performance.now();
+    for (const filler of [" ", "#", " #"]) await extract("md", bytes(`# a${filler.repeat(200_000)}b\n\nisi`));
+    // Banyak baris pendek juga harus tetap murah.
+    await extract("md", bytes(`# a${" ".repeat(290)}b\n`.repeat(20_000) + "isi"));
+    expect(performance.now() - startedAt).toBeLessThan(3000);
+  });
+
+  test("docx yang mengembang jauh melebihi ukurannya ditolak", async () => {
+    const zip = await JSZip.loadAsync(await makeDocx());
+    zip.file("word/isi.bin", new Uint8Array(60 * 1024 * 1024));
+    const bomb = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+    expect(bomb.length).toBeLessThan(200_000);
+    await expect(extract("docx", bomb)).rejects.toMatchObject({ code: "too_long" });
   });
 
   test("docx mempertahankan heading dan baris tabel", async () => {

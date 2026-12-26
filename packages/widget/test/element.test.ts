@@ -24,7 +24,7 @@ const failure = (status: number, code: string, message: string) => () => Respons
 beforeEach(() => {
   replies = [];
   requests = [];
-  sessionStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (url.endsWith("/widget-config")) return Response.json(CONFIG);
     requests.push({ url, body: JSON.parse(String(init.body)) });
@@ -35,6 +35,10 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
+
+const DAY = 86_400_000;
+const remember = ({ conversationId = "c1", text = "Hai", age = 0 }) =>
+  localStorage.setItem("knobase:p1", JSON.stringify({ conversationId, turns: [{ role: "user", text }], savedAt: Date.now() - age }));
 
 async function mount() {
   const element = document.createElement("knobase-chat");
@@ -77,6 +81,43 @@ it("memulihkan percakapan setelah pindah halaman", async () => {
   expect([...second.root.querySelectorAll(".bubble")].map((b) => b.className)).toEqual(["bubble bot", "bubble user", "bubble bot"]);
 });
 
+it("mengingat pengunjung selama 7 hari sejak pesan terakhir, lalu menghapusnya", async () => {
+  remember({ age: 6 * DAY });
+  const back = await mount();
+  replies = [sse(ANSWER)];
+  await back.ask("Kalau Minggu?");
+  expect(requests[0]!.body).toEqual({ message: "Kalau Minggu?", conversationId: "c1" });
+  expect(Date.now() - JSON.parse(localStorage.getItem("knobase:p1")!).savedAt).toBeLessThan(DAY);
+  back.element.remove();
+
+  remember({ age: 8 * DAY });
+  const late = await mount();
+  expect(late.root.querySelectorAll(".bubble")).toHaveLength(1);
+  expect(localStorage.getItem("knobase:p1")).toBeNull();
+});
+
+it("percakapan baru menghapus yang tersimpan di browser", async () => {
+  remember({});
+  const { $, root } = await mount();
+  $('[aria-label="Mulai percakapan baru"]').click();
+  expect(root.querySelectorAll(".bubble")).toHaveLength(1);
+  expect(localStorage.getItem("knobase:p1")).toBeNull();
+});
+
+it("mengikuti percakapan di tab lain, dan tidak menimpanya saat tab ini ditutup", async () => {
+  remember({ conversationId: "lama" });
+  const { root, ask } = await mount();
+  remember({ conversationId: "baru", text: "Dari tab lain" });
+  const newer = localStorage.getItem("knobase:p1");
+  window.dispatchEvent(new Event("pagehide"));
+  expect(localStorage.getItem("knobase:p1")).toBe(newer);
+  window.dispatchEvent(new StorageEvent("storage", { key: "knobase:p1" }));
+  expect([...root.querySelectorAll(".user")].map((b) => b.textContent)).toEqual(["Dari tab lain"]);
+  replies = [sse(ANSWER)];
+  await ask("Lanjut");
+  expect(requests[0]!.body).toMatchObject({ conversationId: "baru" });
+});
+
 it("tidak kehilangan pertanyaan dan jawaban separuh jalan saat halaman ditinggalkan", async () => {
   const first = await mount();
   async function* stuck(): AsyncGenerator<ChatEvent> {
@@ -92,7 +133,7 @@ it("tidak kehilangan pertanyaan dan jawaban separuh jalan saat halaman ditinggal
 });
 
 it("memulai percakapan baru bila yang lama sudah dihapus pemiliknya", async () => {
-  sessionStorage.setItem("knobase:p1", JSON.stringify({ conversationId: "hilang", turns: [{ role: "user", text: "Hai" }] }));
+  remember({ conversationId: "hilang" });
   const { $, ask } = await mount();
   replies = [failure(404, "not_found", "Percakapan tidak ditemukan."), sse(ANSWER)];
   await ask("Jam buka?");

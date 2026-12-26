@@ -9,7 +9,7 @@ import { encodeEvents } from "../src/chat/sse.ts";
 import { chunk, document, message, usageEvent } from "../src/db/schema/index.ts";
 import { getPersona, updateAnswerOptions, updatePersona } from "../src/personas.ts";
 import { createProject, updateProject } from "../src/projects.ts";
-import { getUsage, refundCredits, reserveCredits } from "../src/quota.ts";
+import { getUsage, refundCredits, refundDailyCredits, reserveCredits, reserveDailyCredits } from "../src/quota.ts";
 import { indexTag } from "../src/rag/ingest.ts";
 import { localVectors } from "../src/vectors/local.ts";
 import { testDb } from "./helpers.ts";
@@ -78,6 +78,28 @@ describe("kuota", () => {
     await refundCredits(db, ws, 1, now);
     expect(await reserveCredits(db, ws, 2, { limit: 5, now })).toBe(false);
     expect(await getUsage(db, ws, { limit: 5, now: new Date("2027-01-01T00:00:00Z") })).toEqual({ used: 0, limit: 5 });
+  });
+});
+
+describe("jatah harian widget", () => {
+  test("berganti alamat dan mengirim bersamaan tidak melewati batas bersama", async () => {
+    const ws = await newWorkspace();
+    const now = new Date("2026-12-26T10:00:00Z");
+    const take = (visitor: string, cost = 1) => reserveDailyCredits(db, ws, visitor, cost, { limit: 100, now });
+    const results = await Promise.all(Array.from({ length: 40 }, (_, i) => take(`ip-${i}`)));
+    expect(results.filter(Boolean)).toHaveLength(30);
+    await refundDailyCredits(db, ws, "ip-x", 1, now);
+    expect(await take("ip-x")).toBe(true);
+    expect(await take("ip-y")).toBe(false);
+    // Penolakan tidak memakan jatah, dan besok mulai dari nol.
+    expect(await reserveDailyCredits(db, ws, "ip-y", 1, { limit: 100, now: new Date("2026-12-27T00:00:00Z") })).toBe(true);
+  });
+
+  test("model mahal tetap dapat minimal lima balasan", async () => {
+    const ws = await newWorkspace();
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push(await reserveDailyCredits(db, ws, "a", 20, { limit: 100 }));
+    expect(results).toEqual([true, true, true, true, true, false]);
   });
 });
 
@@ -196,7 +218,7 @@ describe("mesin chat", () => {
     expect((await a.send("Halo", { conversationId: "abc" })).last).toMatchObject({ code: "not_found" });
   });
 
-  test("pengunjung memutus sebelum ada jawaban: kredit kembali", async () => {
+  test("pengunjung memutus setelah model dipanggil: kredit tetap terpakai, walau belum ada teks", async () => {
     const controller = new AbortController();
     const s = await setup({
       async *stream({ signal }) {
@@ -206,7 +228,45 @@ describe("mesin chat", () => {
       },
     });
     expect((await s.send("Halo", { signal: controller.signal })).events).toEqual([]);
-    expect(await s.used()).toBe(0);
+    expect(await s.used()).toBe(1);
+    // Balasan kosong tidak masuk riwayat.
+    expect(await db.select().from(message).where(eq(message.workspaceId, s.workspaceId))).toHaveLength(0);
+    expect(await db.select().from(usageEvent).where(eq(usageEvent.workspaceId, s.workspaceId))).toHaveLength(1);
+  });
+
+  test("biaya satu balasan dibatasi: riwayat dipotong dan panjang keluaran selalu ditentukan", async () => {
+    const calls: { chars: number; max?: number }[] = [];
+    const s = await setup({
+      async *stream({ messages, maxOutputTokens }) {
+        calls.push({ chars: Math.max(0, ...messages.slice(0, -1).map((m) => m.content.length)), max: maxOutputTokens });
+        yield { type: "text", text: "panjang ".repeat(1000) };
+      },
+    });
+    const { conversationId } = (await s.send("x".repeat(2000))).last as Extract<ChatEvent, { type: "done" }>;
+    await s.send("Lanjut", { conversationId });
+    expect(calls).toEqual([{ chars: 0, max: 2000 }, { chars: 1000, max: 1000 }, { chars: 1000, max: 2000 }]);
+  });
+
+  test("satu pengunjung dan seluruh widget punya jatah harian, dan kegagalan provider tidak memakannya", async () => {
+    const s = await setup(fakeChatModel, 100);
+    const from = async (visitor: string) => (await s.send("Halo", { visitor })).last;
+    for (let i = 0; i < 10; i++) expect(await from("a")).toMatchObject({ type: "done" });
+    expect(await from("a")).toMatchObject({ type: "error", code: "quota_exceeded" });
+    expect(await from("b")).toMatchObject({ type: "done" });
+    expect(await s.used()).toBe(11);
+    // Pemilik tetap bisa memakai playground.
+    expect((await s.send("Halo", { channel: "playground" })).last).toMatchObject({ type: "done" });
+
+    let broken = true;
+    const flaky = await setup({
+      async *stream() {
+        if (broken) throw new Error("mati");
+        yield { type: "text", text: "Halo" };
+      },
+    }, 100);
+    for (let i = 0; i < 12; i++) await flaky.send("Halo", { visitor: "a" });
+    broken = false;
+    expect((await flaky.send("Halo", { visitor: "a" })).last).toMatchObject({ type: "done" });
   });
 
   test("pengunjung memutus saat pencarian: model tidak dipanggil", async () => {

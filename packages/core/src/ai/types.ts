@@ -13,7 +13,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatPart = { type: "text"; text: string } | { type: "usage"; inputTokens: number; outputTokens: number };
 
 export interface ChatModel {
-  stream(input: { system: string; messages: ChatTurn[]; signal?: AbortSignal }): AsyncIterable<ChatPart>;
+  stream(input: { system: string; messages: ChatTurn[]; maxOutputTokens?: number; signal?: AbortSignal }): AsyncIterable<ChatPart>;
 }
 
 export interface Ai {

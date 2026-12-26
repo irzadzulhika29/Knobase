@@ -1,5 +1,6 @@
 import { listProjects } from "@knobase/core/projects";
 import { getUsage } from "@knobase/core/quota";
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
@@ -7,6 +8,8 @@ import { Sidebar } from "@/components/sidebar";
 import { TopBar } from "@/components/topbar";
 import { services } from "@/lib/server";
 import { requireWorkspace } from "@/lib/session";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { db, env } = services();
@@ -35,7 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </div>
           {sidebar}
         </aside>
-        <div className="flex min-w-0 grow flex-col gap-6">
+        <div className="app-column flex min-w-0 grow flex-col gap-6">
           <TopBar name={userName} email={email} sidebar={sidebar} />
           <main id="konten" tabIndex={-1} className="flex min-w-0 flex-col gap-6 outline-none">
             {children}

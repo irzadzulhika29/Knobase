@@ -1,9 +1,8 @@
 "use client";
-import { organizationClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { useRouter } from "next/navigation";
 
-export const authClient = createAuthClient({ plugins: [organizationClient()] });
+export const authClient = createAuthClient();
 
 export function useSignOut() {
   const router = useRouter();
@@ -20,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: "Format email belum benar.",
   USER_ALREADY_EXISTS: "Email ini sudah terdaftar. Silakan masuk.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Email ini sudah terdaftar. Silakan masuk.",
+  INVALID_TOKEN: "Tautan ini sudah dipakai atau kedaluwarsa. Minta tautan baru.",
   PASSWORD_TOO_SHORT: "Kata sandi minimal 10 karakter.",
   PASSWORD_TOO_LONG: "Kata sandi terlalu panjang.",
 };

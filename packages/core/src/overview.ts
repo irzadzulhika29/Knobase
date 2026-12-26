@@ -20,13 +20,9 @@ export async function getOverview(db: Db, workspaceId: string, now = new Date())
 
   const [[totals], talks, replies, missed, [toInstall], recentConversations, recentFiles] = await Promise.all([
     db
-      .select({
-        projects: sql<number>`(select count(*)::int from ${project} where ${project.workspaceId} = ${workspaceId})`,
-        files: sql<number>`count(*)::int`,
-        filesReady: sql<number>`(count(*) filter (where ${document.status} = 'ready'))::int`,
-      })
-      .from(document)
-      .where(eq(document.workspaceId, workspaceId)),
+      .select({ projects: count() })
+      .from(project)
+      .where(eq(project.workspaceId, workspaceId)),
     db
       .select({ day: dayOf(conversation.createdAt), total })
       .from(conversation)

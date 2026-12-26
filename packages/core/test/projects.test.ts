@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
+import { MAX_PROJECTS } from "../src/limits.ts";
 import { persona } from "../src/db/schema/index.ts";
 import { createProject, deleteProject, getProject, listProjects, updateProject } from "../src/projects.ts";
 import { testDb } from "./helpers.ts";
@@ -26,6 +27,12 @@ test("workspace lain tidak bisa membaca, mengubah, atau menghapus", async () => 
   expect(await deleteProject({ db, queue }, b, p.id)).toBe(false);
   expect(await listProjects(db, b)).toEqual([]);
   expect((await getProject(db, a, p.id))?.name).toBe("Rahasia");
+});
+
+test("jumlah project per workspace dibatasi, juga saat dibuat bersamaan", async () => {
+  const ws = await newWorkspace();
+  const results = await Promise.allSettled(Array.from({ length: MAX_PROJECTS + 3 }, (_, i) => createProject(db, ws, { name: `P${i}` })));
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(MAX_PROJECTS);
 });
 
 test("nama kosong atau terlalu panjang ditolak", async () => {

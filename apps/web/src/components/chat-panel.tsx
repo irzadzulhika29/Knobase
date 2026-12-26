@@ -12,12 +12,24 @@ import { Notice } from "./notice";
 import { Sources } from "./sources";
 
 type Turn = { role: "user" | "assistant"; text: string; sources?: MessageSource[]; answered?: boolean };
-type Props = { projectId: string; botName: string; greeting: string; suggestions: string[]; modelId?: string; note?: ReactNode; tools?: ReactNode; className?: string };
+type Props = {
+  projectId: string;
+  botName: string;
+  greeting: string;
+  suggestions: string[];
+  modelId?: string;
+  /** Selalu tampak di atas percakapan. */
+  note?: ReactNode;
+  /** Ikut menggulir bersama percakapan, supaya di HP tidak memakan ruangnya. */
+  intro?: ReactNode;
+  tools?: ReactNode;
+  className?: string;
+};
 
 /** Lebar baca percakapan; panelnya sendiri boleh selebar halaman. */
 const column = "mx-auto w-full max-w-[860px]";
 
-export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, note, tools, className = "" }: Props) {
+export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, note, intro, tools, className = "" }: Props) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [conversationId, setConversationId] = useState<string>();
@@ -32,7 +44,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, 
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
-    if (follow.current) log.current?.scrollTo({ top: log.current.scrollHeight });
+    if (follow.current && turns.length > 0) log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [turns, error]);
 
   /** Menggulir ke atas menghentikan ikutan jawaban; kembali ke bawah menyambungnya lagi. */
@@ -119,6 +131,7 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, 
       {note}
       <div ref={log} onScroll={onScroll} role="log" aria-live="polite" aria-busy={busy} tabIndex={0} className="grow scroll-smooth overflow-y-auto overscroll-contain px-5 py-5">
         <div className={`${column} space-y-4`}>
+          {intro}
           <BotBubble>{greeting}</BotBubble>
           {turns.length === 0 && suggestions.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -148,8 +161,8 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, 
           {error && <Notice kind="error">{error}</Notice>}
         </div>
       </div>
-      <form onSubmit={submit} className="px-3 pb-3 sm:px-5 sm:pb-5">
-        <div className={`${column} rounded-2xl bg-surface shadow-card ring-1 ring-field transition-shadow ring-inset focus-within:ring-2 focus-within:ring-accent-deep`}>
+      <form onSubmit={submit} className="px-3 pb-3 sm:px-5 sm:pb-4">
+        <div className={`${column} flex items-end gap-1 rounded-2xl bg-surface p-1.5 shadow-card ring-1 ring-field transition-shadow ring-inset focus-within:ring-2 focus-within:ring-accent-deep ${tools ? "max-sm:flex-wrap" : ""}`}>
           <textarea
             ref={input}
             rows={1}
@@ -160,23 +173,21 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, 
             aria-label="Tulis pertanyaan"
             placeholder="Tulis pertanyaan"
             enterKeyHint="send"
-            className="block field-sizing-content max-h-40 min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 outline-none placeholder:text-muted"
+            className={`field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 outline-none placeholder:text-muted ${tools ? "max-sm:basis-full" : ""}`}
           />
-          <div className="flex items-center justify-end gap-2 p-2">
-            {tools}
-            {busy ? (
-              <IconButton icon={Square} label="Hentikan jawaban" onClick={() => abort.current?.abort()} />
-            ) : (
-              <button
-                type="submit"
-                aria-label="Kirim"
-                disabled={!draft.trim()}
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
-              >
-                <ArrowUp className="size-5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          {tools}
+          {busy ? (
+            <IconButton icon={Square} label="Hentikan jawaban" onClick={() => abort.current?.abort()} />
+          ) : (
+            <button
+              type="submit"
+              aria-label="Kirim"
+              disabled={!draft.trim()}
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
+            >
+              <ArrowUp className="size-5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </form>
     </section>

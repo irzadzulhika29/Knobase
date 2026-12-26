@@ -16,7 +16,6 @@ import {
   LogOut,
   MessageSquareText,
   Settings,
-  Share2,
 } from "./icons";
 import { Menu, MenuLink } from "./menu";
 
@@ -31,7 +30,6 @@ const PROJECT_MENU: Item[] = [
   ["file", "File", FolderOpen],
   ["persona", "Persona", IdCard],
   ["playground", "Playground", MessageSquareText],
-  ["channel", "Channel", Share2],
   ["percakapan", "Percakapan", Inbox],
   ["pemasangan", "API & Pemasangan", Code],
 ];

@@ -8,6 +8,8 @@ import { expect, type Page, test } from "@playwright/test";
 const SITE = "http://localhost:5501";
 const STRANGER = "http://localhost:5502";
 const servers: Server[] = [];
+/** Email yang dikirim lewat Resend tiruan. */
+const inbox: { to: string; subject: string; text: string }[] = [];
 let snippet = "";
 let tagManagerSnippet = "";
 
@@ -22,14 +24,31 @@ test.beforeAll(async () => {
     await new Promise<void>((done) => server.listen(Number(new URL(origin).port), done));
     servers.push(server);
   }
+  const resend = createServer(async (req, res) => {
+    let raw = "";
+    for await (const part of req) raw += part;
+    inbox.push(JSON.parse(raw));
+    res.end("{}");
+  });
+  await new Promise<void>((done) => resend.listen(5504, done));
+  servers.push(resend);
 });
 test.afterAll(() => {
   for (const server of servers) server.close();
 });
 
+/** Tautan di email terakhir untuk alamat dan judul itu. */
+async function mailedLink(to: string, subject: string): Promise<string> {
+  const find = () => inbox.findLast((mail) => mail.to === to && mail.subject === subject);
+  await expect.poll(find, { message: `${subject} untuk ${to}` }).toBeTruthy();
+  return /https?:\S+/.exec(find()!.text)![0];
+}
+
 async function expectAccessible(page: Page) {
   // Next mengosongkan judul 10-30 md saat memperbarui halaman. Judul tetap wajib ada, tetapi dicek dengan menunggu.
   await expect.soft(page).toHaveTitle(/\S/);
+  // Dropdown memudar masuk, dan warna di tengah gerakan bukan warna sebenarnya.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
   // Aturan kontras WCAG 1.4.3 tidak berlaku untuk nama merek.
   const axe = new AxeBuilder({ page })
     .exclude("[data-logotype]")
@@ -43,15 +62,25 @@ async function expectAccessible(page: Page) {
 }
 
 test("dari daftar sampai chat di website pelanggan", async ({ page, context }) => {
+  // Satu alur utuh dengan belasan pemeriksaan aksesibilitas: sekitar 45 detik, dan lebih lama di laptop yang sibuk.
+  test.setTimeout(120_000);
   await page.goto("/daftar");
   await expectAccessible(page);
   await page.getByLabel("Nama", { exact: true }).fill("Rani Pratama");
   await page.getByLabel("Email").fill("rani@contoh.test");
   await page.getByLabel("Kata sandi").fill("sandi-uji-e2e");
   await page.getByRole("button", { name: "Buat akun" }).click();
+  // Permintaan pertama ke server yang baru menyala.
+  await expect(page.getByRole("heading", { name: "Cek emailmu" })).toBeFocused({ timeout: 15_000 });
+  await expect(page.getByRole("main")).toContainText("rani@contoh.test");
+  await expectAccessible(page);
+  await page.goto("/ringkasan");
+  await expect(page).toHaveURL(/\/masuk/);
+  await page.goto(await mailedLink("rani@contoh.test", "Verifikasi emailmu di Knobase"));
   await page.waitForURL("**/ringkasan");
   await expect(page.getByRole("heading", { name: "Mulai dari satu project" })).toBeVisible();
   await expectAccessible(page);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
   await page.getByRole("button", { name: "Project baru" }).first().click();
   await page.getByLabel("Nama project").fill("Kopi Sinar Pagi");
@@ -93,6 +122,14 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await input.fill("Siapa presiden pertama Indonesia?");
     await input.press("Enter");
     await expect(log).toContainText("Waduh, Sari belum tahu soal itu.");
+    // Yang menggulir hanya isi percakapan; kotak ketik selalu di layar.
+    for (const size of [{ width: 1366, height: 620 }, { width: 375, height: 667 }]) {
+      await page.setViewportSize(size);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+      await expect(input).toBeInViewport({ ratio: 1 });
+      expect(await log.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.getByText("2 / 500").filter({ visible: true })).toBeVisible();
     await expectAccessible(page);
 
@@ -114,6 +151,21 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(toggle).toBeChecked();
     await expectAccessible(page);
     await toggle.click();
+    const tone = page.getByRole("combobox", { name: "Gaya bahasa" });
+    await tone.click();
+    await expectAccessible(page);
+    await page.getByRole("option", { name: "Formal" }).click();
+    await expect(tone).toHaveText("Formal");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await tone.press("ArrowDown");
+    await tone.press("s");
+    await tone.press("Enter");
+    await expect(tone).toHaveText("Santai");
+    // Escape hanya menutup daftarnya, bukan panel di belakangnya.
+    await tone.press("Enter");
+    await tone.press("Escape");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(toggle).toBeVisible();
     await page.waitForLoadState("networkidle");
     await page.reload();
     await input.fill("Boleh bawa kucing ke kedai?");
@@ -123,6 +175,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(log.getByRole("list", { name: "Sumber jawaban" })).toHaveCount(0);
     await page.getByRole("button", { name: "Atur hasil jawaban" }).click();
     await expect(toggle).not.toBeChecked();
+    await expect(tone).toHaveText("Santai");
     await toggle.click();
     await page.waitForLoadState("networkidle");
   });
@@ -168,6 +221,12 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await site.goto(`${SITE}/tag-manager`);
     await expect(launcher).toBeVisible();
     await site.close();
+    // Pengunjung kembali di tab baru.
+    const later = await context.newPage();
+    await later.goto(SITE);
+    await later.getByRole("button", { name: "Buka chat dengan Sari" }).click();
+    await expect(later.getByRole("log")).toContainText("teras");
+    await later.close();
   });
 
   await test.step("domain yang tidak terdaftar ditolak", async () => {
@@ -189,8 +248,8 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expect(page.getByText("Jawabannya tidak ada di file project ini.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka File" })).toHaveAttribute("href", new RegExp("/projects/[^/]+/file$"));
     await expectAccessible(page);
-    await page.goto(`${project}/channel`);
-    await expect(page.getByText("Terpasang")).toBeVisible();
+    await page.goto(`${project}/pemasangan`);
+    await expect(page.getByText("Widget sudah terpasang")).toBeVisible();
     await expectAccessible(page);
   });
 
@@ -265,7 +324,7 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
 
 test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chatbot yang menjawab dari file bisnismu");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chatbot AI yang menjawab dari file bisnismu");
   await expectAccessible(page);
 
   const manifest = await (await page.request.get("/manifest.webmanifest")).json();
@@ -281,7 +340,7 @@ test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page 
   for (const [tab, heading] of [
     ["Persona", "Atur cara bot bicara"],
     ["Playground", "Coba dulu sebelum pelanggan bertanya"],
-    ["Percakapan", "Baca apa saja yang pelanggan tanyakan"],
+    ["Pasang", "Pasang di websitemu"],
   ] as const) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(page.getByRole("tabpanel")).toHaveCount(1);
@@ -308,11 +367,51 @@ test("halaman depan bisa dijelajahi dan mengarah ke pendaftaran", async ({ page 
   await expect(page).toHaveURL(/\/daftar/);
 });
 
+test("halaman publik bisa ditemukan mesin pencari, dashboard dan halaman bertoken tidak", async ({ page }) => {
+  const robots = await (await page.request.get("/robots.txt")).text();
+  expect(robots).toMatch(/Sitemap: https?:\/\/\S+\/sitemap\.xml/);
+  expect(robots).not.toMatch(/Disallow: \/\s*$/m);
+
+  const sitemap = await (await page.request.get("/sitemap.xml")).text();
+  const paths = [...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(([, url]) => new URL(url!).pathname);
+  expect(paths).toEqual(["/", "/chatbot-rag", "/jasa-pembuatan-chatbot"]);
+
+  const titles = new Set<string>();
+  for (const path of paths) {
+    await page.goto(path);
+    titles.add(await page.title());
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    expect(new URL((await page.locator('link[rel="canonical"]').getAttribute("href"))!).pathname).toBe(path);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", await page.title());
+    const description = (await page.locator('meta[name="description"]').getAttribute("content"))!;
+    expect(description.length, path).toBeLessThanOrEqual(160);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", description);
+    const image = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
+    expect((await page.request.get(image.pathname + image.search)).headers()["content-type"]).toBe("image/png");
+    await expectAccessible(page);
+    for (const width of [1024, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} ${width}`).toBe(width);
+    }
+  }
+  expect(titles.size).toBe(paths.length);
+
+  await page.goto("/");
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["Organization", "WebSite", "SoftwareApplication"]);
+
+  for (const path of ["/lupa-sandi", "/atur-ulang-sandi?token=uji", "/verifikasi?error=TOKEN_EXPIRED"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  }
+});
+
 test("halaman project meminta masuk lebih dulu", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/masuk/);
   await expectAccessible(page);
-  for (const path of ["/masuk", "/daftar"]) {
+  for (const path of ["/masuk", "/daftar", "/lupa-sandi", "/atur-ulang-sandi?token=uji", "/verifikasi?error=TOKEN_EXPIRED"]) {
     await page.goto(path);
     for (const [width, height] of [[1440, 780], [1280, 580], [1024, 700], [390, 750], [360, 560]] as const) {
       await page.setViewportSize({ width, height });
@@ -328,10 +427,49 @@ test("halaman project meminta masuk lebih dulu", async ({ page }) => {
   await expectAccessible(page);
 });
 
+test("lupa kata sandi: tautan di email mengganti kata sandi dan hanya berlaku sekali", async ({ page, baseURL }) => {
+  const email = "sari@contoh.test";
+  await page.request.post("/api/auth/sign-up/email", { data: { name: "Sari", email, password: "sandi-lama-e2e" }, headers: { origin: baseURL! } });
+
+  await page.goto("/masuk");
+  await page.getByRole("link", { name: "Lupa kata sandi?" }).click();
+  await expect(page.getByRole("heading", { name: "Lupa kata sandi" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Kirim tautan" }).click();
+  await expect(page.getByRole("heading", { name: "Cek emailmu" })).toBeFocused();
+  await expectAccessible(page);
+
+  const link = await mailedLink(email, "Atur ulang kata sandi Knobase");
+  await page.goto(link);
+  await expect(page.getByRole("heading", { name: "Buat kata sandi baru" })).toBeVisible();
+  await expectAccessible(page);
+  const form = page.url();
+  await page.getByLabel("Kata sandi baru").fill("sandi-baru-e2e");
+  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(page.getByRole("heading", { name: "Kata sandi diganti" })).toBeFocused();
+  await expectAccessible(page);
+
+  await page.goto(link);
+  await expect(page.getByRole("heading", { name: "Tautan tidak berlaku" })).toBeVisible();
+  await page.goto(form);
+  await page.getByLabel("Kata sandi baru").fill("sandi-ketiga-e2e");
+  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("sudah dipakai atau kedaluwarsa");
+  await expect(page.getByRole("link", { name: "Minta tautan baru" })).toBeVisible();
+
+  await page.goto("/masuk");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Kata sandi").fill("sandi-baru-e2e");
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await page.waitForURL("**/ringkasan");
+});
+
 test("kiriman terlalu besar ditolak sebelum dibaca, juga tanpa content-length", async ({ page, context, baseURL }) => {
   const account = { name: "Budi", email: "budi@contoh.test", password: "sandi-uji-e2e" };
   const joined = await page.request.post("/api/auth/sign-up/email", { data: account, headers: { origin: baseURL! } });
   expect(joined.ok()).toBe(true);
+  await page.request.get(await mailedLink(account.email, "Verifikasi emailmu di Knobase"));
   const cookie = (await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
   const send = (path: string, body: BodyInit) =>
     fetch(`${baseURL}/api/projects/00000000-0000-4000-8000-000000000000/${path}`, {

@@ -154,7 +154,7 @@ export function FileLibrary({ projectId, initial, direct }: Props) {
         actions={
           <>
             {files.length > 0 && <SearchField label="Cari file" value={query} onChange={setQuery} />}
-            {uploadButton("lg")}
+            {(files.length > 0 || sending.length > 0) && uploadButton("lg")}
           </>
         }
       >
@@ -187,7 +187,7 @@ export function FileLibrary({ projectId, initial, direct }: Props) {
         ) : shown.length === 0 && sending.length === 0 ? (
           <EmptyState title="Tidak ada yang cocok">Tidak ada file dengan nama &ldquo;{query}&rdquo;.</EmptyState>
         ) : (
-          <table className="data-table">
+          <table className="data-table tiled">
             <thead>
               <tr>
                 <th>Nama file</th>
@@ -217,11 +217,10 @@ export function FileLibrary({ projectId, initial, direct }: Props) {
               ))}
               {shown.map((file) => {
                 const [label, Icon, tone] = FILE_STATUS[file.status];
-                const [kindIcon, kindTone] = FILE_KIND[file.kind];
                 return (
                   <tr key={file.id}>
                     <td>
-                      <FileName tile={<IconTile icon={kindIcon} tone={kindTone} />} name={file.name} error={file.error} />
+                      <FileName tile={<IconTile icon={FILE_KIND[file.kind]} tone="plain" />} name={file.name} error={file.error} />
                     </td>
                     <td>
                       <span className={`flex items-center gap-2 ${tone}`}>

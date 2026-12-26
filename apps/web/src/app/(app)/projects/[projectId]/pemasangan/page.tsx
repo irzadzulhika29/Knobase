@@ -1,8 +1,7 @@
 import { listApiKeys } from "@knobase/core/api-keys";
 import { getPersona } from "@knobase/core/personas";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Braces, Check, type IconType, MessageCircle } from "@/components/icons";
+import { SegmentLinks } from "@/components/segments";
 import { PageHeader } from "@/components/sheet";
 import { services } from "@/lib/server";
 import { requireProject } from "@/lib/session";
@@ -32,11 +31,19 @@ export default async function InstallPage({ params, searchParams }: PageProps<"/
 
   return (
     <>
-      <PageHeader title="API & Pemasangan" description="Pilih cara memakai chatbot ini. Keduanya menjawab dari file yang sama dan boleh dipakai bersamaan." />
-      <nav aria-label="Cara memakai chatbot" className="grid gap-3 sm:grid-cols-2 sm:gap-5">
-        <PathLink href={href} active={!coding} icon={MessageCircle} title="Widget siap pakai" text="Ikon chat di kanan bawah websitemu. Cukup tempel satu baris kode." />
-        <PathLink href={`${href}?jalur=api`} active={coding} icon={Braces} title="Ngoding sendiri" text="Endpoint, API key, dokumentasi, dan perintah untuk AI agent." />
-      </nav>
+      <PageHeader
+        title="API & Pemasangan"
+        description="Widget dan API menjawab dari file yang sama dan boleh dipakai bersamaan. WhatsApp dan Instagram segera hadir."
+        actions={
+          <SegmentLinks
+            label="Cara memakai chatbot"
+            items={[
+              { href, name: "Widget siap pakai", active: !coding },
+              { href: `${href}?jalur=api`, name: "Ngoding sendiri", active: coding },
+            ]}
+          />
+        }
+      />
       {coding ? (
         <ApiPath key={project.id} projectId={project.id} apiUrl={apiUrl} keys={rows.filter((row) => row.kind === "sk")} />
       ) : (
@@ -51,25 +58,5 @@ export default async function InstallPage({ params, searchParams }: PageProps<"/
         />
       )}
     </>
-  );
-}
-
-function PathLink({ href, active, icon: Icon, title, text }: { href: string; active: boolean; icon: IconType; title: string; text: string }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "page" : undefined}
-      className={`flex items-start gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow md:p-5 ${active ? "ring-2 ring-accent-deep" : "hover:ring-1 hover:ring-rule"}`}
-    >
-      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${active ? "bg-accent text-on-accent" : "bg-accent-soft text-accent-deep"}`}>
-        <Icon className="size-[22px]" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-lg leading-tight font-bold">{title}</span>
-        <span className="mt-1 block text-sm text-muted">{text}</span>
-      </span>
-      {active && <Check className="size-5 shrink-0 text-accent-deep" aria-hidden="true" />}
-    </Link>
   );
 }

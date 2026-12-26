@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { AuthForm, Switch } from "../auth-form";
+import { services } from "@/lib/server";
+import { requireGuest } from "@/lib/session";
+import { AuthForm } from "../auth-form";
 
-export const metadata: Metadata = { title: "Masuk" };
+export const metadata: Metadata = {
+  title: "Masuk",
+  description: "Masuk ke Knobase untuk mengatur chatbot dan membaca percakapan pelanggan.",
+  alternates: { canonical: "/masuk" },
+};
 
-export default function LoginPage() {
-  return (
-    <>
-      <h1 className="text-center font-display text-[32px] leading-tight font-bold tracking-[-0.02em]">Masuk</h1>
-      <p className="mt-1.5 text-center text-soft">Lanjut ke workspace dan chatbotmu.</p>
-      <AuthForm mode="masuk" />
-      <Switch question="Belum punya akun?" href="/daftar" label="Buat akun baru" />
-    </>
-  );
+export default async function LoginPage() {
+  await requireGuest();
+  return <AuthForm mode="masuk" canResetPassword={services().canResetPassword} />;
 }

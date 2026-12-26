@@ -1,27 +1,24 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/field";
 import { Notice } from "@/components/notice";
+import { renameWorkspaceAction } from "@/lib/actions";
 import { authClient, authMessage } from "@/lib/auth-client";
 
 type Status = { kind: "error" | "success"; text: string };
 
-export function WorkspaceForm({ workspaceId, name }: { workspaceId: string; name: string }) {
-  const router = useRouter();
+export function WorkspaceForm({ name }: { name: string }) {
   const [status, setStatus] = useState<Status>();
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = String(new FormData(event.currentTarget).get("name")).trim();
-    if (!value) return setStatus({ kind: "error", text: "Nama workspace wajib diisi." });
+    const value = String(new FormData(event.currentTarget).get("name"));
     setPending(true);
-    const { error } = await authClient.organization.update({ organizationId: workspaceId, data: { name: value } });
+    const result = await renameWorkspaceAction(value);
     setPending(false);
-    setStatus(error ? { kind: "error", text: authMessage(error) } : { kind: "success", text: "Nama workspace tersimpan." });
-    if (!error) router.refresh();
+    setStatus(result.ok ? { kind: "success", text: "Nama workspace tersimpan." } : { kind: "error", text: result.message });
   }
 
   return (
@@ -71,7 +68,7 @@ export function PasswordForm() {
         hint="Minimal 10 karakter."
       />
       {status && <Notice kind={status.kind}>{status.text}</Notice>}
-      <Button type="submit" pending={pending}>
+      <Button type="submit" variant="secondary" pending={pending}>
         Ganti kata sandi
       </Button>
     </form>

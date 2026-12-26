@@ -7,7 +7,6 @@ import { ButtonLink } from "@/components/button";
 import { Card, CardTitle, Swoosh } from "@/components/card";
 import { IconTile } from "@/components/icon-tile";
 import { ChevronRight, CircleCheck, CircleHelp, type IconType, MessageSquareText, Reply } from "@/components/icons";
-import { Ring } from "@/components/ring";
 import { EmptyState, PageHeader } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
 import { FILE_KIND, FILE_STATUS } from "@/lib/file-look";
@@ -28,7 +27,7 @@ export default async function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Ringkasan" description="Apa yang ditanyakan pelangganmu, dan seberapa siap bot menjawabnya." actions={<NewProjectButton />} />
+      <PageHeader title="Ringkasan" actions={data.projects > 0 && <NewProjectButton />} />
 
       {data.projects === 0 ? (
         <Card>
@@ -49,20 +48,20 @@ export default async function OverviewPage() {
               </Stat>
             </div>
             <Card className="p-6">
-              <CardTitle note="Tujuh hari terakhir, dari semua channel">Aktivitas</CardTitle>
+              <CardTitle note="Tujuh hari terakhir">Aktivitas</CardTitle>
               <ActivityChart days={data.days} />
             </Card>
           </div>
 
           <div className="grid gap-6 @2xl:grid-cols-2">
             <Card className="p-6">
-              <CardTitle note="Pertanyaan pembuka pelanggan">Percakapan terbaru</CardTitle>
+              <CardTitle>Percakapan terbaru</CardTitle>
               <Recent empty="Belum ada percakapan. Coba tanya sesuatu di Playground.">
                 {data.recentConversations.map((item) => (
                   <RecentItem
                     key={item.id}
                     href={`/projects/${item.projectId}/percakapan/${item.id}`}
-                    tile={<IconTile icon={MessageSquareText} tone={item.channel === "web" ? "green" : item.channel === "api" ? "sky" : "mint"} />}
+                    tile={<IconTile icon={MessageSquareText} tone="plain" />}
                     title={item.firstQuestion}
                     detail={`${item.projectName}, ${channelName(item.channel)}`}
                     time={formatAgo(item.lastMessageAt)}
@@ -71,13 +70,13 @@ export default async function OverviewPage() {
               </Recent>
             </Card>
             <Card className="p-6">
-              <CardTitle note="Bahan jawaban yang baru masuk">File terbaru</CardTitle>
+              <CardTitle>File terbaru</CardTitle>
               <Recent empty="Belum ada file. Bot baru bisa menjawab setelah ada isinya.">
                 {data.recentFiles.map((item) => (
                   <RecentItem
                     key={item.id}
                     href={`/projects/${item.projectId}/file`}
-                    tile={<IconTile icon={FILE_KIND[item.kind][0]} tone={FILE_KIND[item.kind][1]} />}
+                    tile={<IconTile icon={FILE_KIND[item.kind]} tone="plain" />}
                     title={item.name}
                     detail={`${item.projectName}, ${FILE_STATUS[item.status][0].toLowerCase()}`}
                     time={formatAgo(item.createdAt)}
@@ -87,32 +86,16 @@ export default async function OverviewPage() {
             </Card>
           </div>
 
-          <div className={`grid gap-6 ${toInstall ? "@2xl:grid-cols-2" : ""}`}>
-            {toInstall && (
-              <section className="on-dark relative isolate flex flex-col items-start overflow-clip rounded-card bg-forest p-6 text-white shadow-card">
-                <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(22rem_16rem_at_100%_100%,rgb(86_225_108/0.5),transparent_70%)]" />
+          {toInstall && (
+            <section className="on-dark relative isolate flex flex-wrap items-center justify-between gap-x-8 gap-y-5 overflow-clip rounded-card bg-forest p-6 text-white shadow-card">
+              <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(22rem_16rem_at_100%_100%,rgb(86_225_108/0.5),transparent_70%)]" />
+              <div className="min-w-0">
                 <h2 className="font-display text-xl font-bold wrap-anywhere">Pasang {toInstall.name} di website</h2>
-                <p className="mt-1 max-w-[36ch] text-white/80">Satu baris kode, dan pelanggan bisa bertanya langsung dari halamanmu.</p>
-                <div className="mt-auto pt-8">
-                  <ButtonLink href={`/projects/${toInstall.id}/pemasangan`}>Ambil kodenya</ButtonLink>
-                </div>
-              </section>
-            )}
-            <Card className="p-6">
-              <CardTitle note="Bagian yang sudah beres">Kesiapan bot</CardTitle>
-              <div className="mt-5 grid grid-cols-2 gap-4">
-                <Ring
-                  label="Terjawab"
-                  note="balasan pekan ini"
-                  value={Math.max(0, week.replies - data.unanswered)}
-                  total={week.replies}
-                  from="#56e16c"
-                  to="#0fb39a"
-                />
-                <Ring label="File siap" note={`${data.filesReady} dari ${data.files} file`} value={data.filesReady} total={data.files} from="#3388ff" to="#56e16c" />
+                <p className="mt-1 text-white/80">Satu baris kode, dan pelanggan bisa bertanya langsung dari halamanmu.</p>
               </div>
-            </Card>
-          </div>
+              <ButtonLink href={`/projects/${toInstall.id}/pemasangan`}>Ambil kodenya</ButtonLink>
+            </section>
+          )}
         </div>
       )}
     </>

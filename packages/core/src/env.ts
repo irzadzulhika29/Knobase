@@ -31,6 +31,11 @@ const schema = z.object({
   RERANK: z.enum(["on", "off"]).default("off"),
   SUPABASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
   SUPABASE_SECRET_KEY: optional,
+  /** Pengirim email verifikasi dan atur ulang kata sandi. Tanpa ini, keduanya mati. */
+  RESEND_API_KEY: optional,
+  /** Contoh: Knobase <halo@domainmu.com>. Domainnya harus sudah diverifikasi di Resend. */
+  EMAIL_FROM: optional,
+  RESEND_BASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().default("https://api.resend.com")),
   MONTHLY_CREDITS: z.coerce.number().int().positive().default(500),
   /** Percayai X-Forwarded-For. Nyalakan hanya di belakang reverse proxy sendiri. */
   TRUST_PROXY: z.stringbool().default(false),
@@ -54,6 +59,7 @@ export function repoRoot(from = process.cwd()): string {
 const GROUPS: (keyof Env)[][] = [
   ["PINECONE_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
   ["SUPABASE_URL", "SUPABASE_SECRET_KEY"],
+  ["RESEND_API_KEY", "EMAIL_FROM"],
 ];
 
 /** Dipakai migrasi juga, yang tidak perlu menunggu key layanan lain terisi. */

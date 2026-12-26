@@ -11,10 +11,10 @@ import {
   usageEvent,
 } from "../db/schema/index.ts";
 import { isUuid, UserError } from "../errors.ts";
-import { MAX_MESSAGE_CHARS } from "../limits.ts";
+import { MAX_ANSWER_TOKENS, MAX_HISTORY_CHARS, MAX_MESSAGE_CHARS, MAX_REWRITE_TOKENS } from "../limits.ts";
 import { getPersona, type Persona } from "../personas.ts";
 import { getProject } from "../projects.ts";
-import { refundCredits, reserveCredits } from "../quota.ts";
+import { refundCredits, refundDailyCredits, reserveCredits, reserveDailyCredits } from "../quota.ts";
 import { retrieve } from "../rag/retrieve.ts";
 import { AnswerFilter } from "./answer-filter.ts";
 import { buildPrompt, NO_ANSWER, REWRITE_PROMPT } from "./prompt.ts";
@@ -44,6 +44,8 @@ export type ChatInput = {
   conversationId?: string;
   /** Hanya untuk mencoba di playground. Channel lain selalu memakai model yang tersimpan di project. */
   modelId?: string;
+  /** Alamat pengunjung widget. Bila terisi, jatah kredit harian berlaku. */
+  visitor?: string;
   signal?: AbortSignal;
 };
 
@@ -74,7 +76,7 @@ async function loadHistory(db: Db, input: ChatInput): Promise<ChatTurn[] | null>
     .orderBy(desc(message.createdAt))
     .limit(HISTORY_MESSAGES);
   // Nomor kutipan lama merujuk ke sumber yang sudah berbeda.
-  return rows.reverse().map((r) => ({ role: r.role, content: r.content.replace(/\s*\[\d{1,2}\]/g, "") }));
+  return rows.reverse().map((r) => ({ role: r.role, content: r.content.replace(/\s*\[\d{1,2}\]/g, "").slice(0, MAX_HISTORY_CHARS) }));
 }
 
 /** Pertanyaan lanjutan seperti "kalau ke Papua?" perlu dilengkapi dulu sebelum dicari. */
@@ -84,7 +86,7 @@ async function standaloneQuestion(model: ChatModel, history: ChatTurn[], questio
   let [inputTokens, outputTokens] = [0, 0];
   try {
     const messages: ChatTurn[] = [...history, { role: "user", content: question }];
-    for await (const part of model.stream({ system: REWRITE_PROMPT, messages, signal })) {
+    for await (const part of model.stream({ system: REWRITE_PROMPT, messages, maxOutputTokens: MAX_REWRITE_TOKENS, signal })) {
       if (part.type === "text") query += part.text;
       else ({ inputTokens, outputTokens } = part);
     }
@@ -129,6 +131,10 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
   }
 
   const startedAt = new Date();
+  const { visitor } = input;
+  if (visitor && !(await reserveDailyCredits(db, workspaceId, visitor, credits, { limit: monthlyCredits, now: startedAt }))) {
+    return yield fail("quota_exceeded", "Batas chat untuk hari ini sudah tercapai. Coba lagi besok.");
+  }
   if (!(await reserveCredits(db, workspaceId, credits, { limit: monthlyCredits, now: startedAt }))) {
     return yield fail("quota_exceeded", "Chatbot ini sedang tidak bisa menjawab karena kuota bulan ini sudah habis.");
   }
@@ -139,7 +145,8 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
   const usage = { inputTokens: 0, outputTokens: 0 };
   let answer = "";
   let sources: MessageSource[] = [];
-  // Kredit dikembalikan kecuali jawabannya selesai, atau pengguna sendiri yang memutus setelah jawaban mengalir.
+  // Begitu model dipanggil, biayanya sudah keluar. Memutus koneksi tidak boleh menjadi cara mendapat balasan gratis;
+  // kredit hanya kembali bila model belum dipanggil atau kesalahannya bukan dari pengguna.
   let keepCredits = false;
   let recorded = false;
 
@@ -147,6 +154,9 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
   async function record(answered: boolean | null) {
     const finishedAt = new Date();
     await db.transaction(async (tx) => {
+      await tx.insert(usageEvent).values({ workspaceId, projectId, model: modelId, credits, ...usage });
+      // Belum ada teks yang tampil. Balasan kosong di riwayat akan ditolak provider pada pesan berikutnya.
+      if (!answer) return;
       await tx
         .insert(conversation)
         .values({ id: conversationId, workspaceId, projectId, channel: input.channel, lastMessageAt: finishedAt })
@@ -156,12 +166,13 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
         { ...shared, role: "user", content: question, createdAt: startedAt },
         { ...shared, role: "assistant", content: answer, sources, answered, model: modelId, createdAt: finishedAt },
       ]);
-      await tx.insert(usageEvent).values({ workspaceId, projectId, model: modelId, credits, ...usage });
     });
     recorded = true;
   }
 
   try {
+    signal.throwIfAborted();
+    keepCredits = history.length > 0;
     const rewritten = await standaloneQuestion(model, history, question, signal);
     const chunks = await retrieve({ db, ai, vectors }, { workspaceId, projectId, query: rewritten.query });
     // Jangan membayar model untuk jawaban yang sudah tidak ditunggu siapa pun.
@@ -179,12 +190,11 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
     };
 
     const messages: ChatTurn[] = [...history, { role: "user", content: question }];
-    for await (const part of model.stream({ system: buildPrompt({ persona, chunks }), messages, signal })) {
+    keepCredits = true;
+    const system = buildPrompt({ persona, chunks });
+    for await (const part of model.stream({ system, messages, maxOutputTokens: MAX_ANSWER_TOKENS, signal })) {
       if (part.type === "text") {
-        for (const event of emit(filter.push(part.text))) {
-          keepCredits = true;
-          yield event;
-        }
+        for (const event of emit(filter.push(part.text))) yield event;
       } else {
         usage.inputTokens += part.inputTokens;
         usage.outputTokens += part.outputTokens;
@@ -202,17 +212,19 @@ export async function* chat({ db, ai, vectors, monthlyCredits }: ChatDeps, input
       });
 
     await record(answered);
-    keepCredits = true;
 
     if (persona.showSources && sources.length) yield { type: "sources", sources };
     yield { type: "done", conversationId, answered };
   } catch (error) {
     if (input.signal?.aborted) return;
-    keepCredits = false;
+    // Jawaban yang sengaja dibuat sangat panjang sampai waktunya habis tetap dihitung.
+    keepCredits = timeout.aborted && answer !== "";
     console.error("[chat] gagal menjawab:", error);
     yield fail("provider_error", "Maaf, jawaban gagal dibuat. Coba kirim lagi sebentar lagi.");
   } finally {
-    if (!keepCredits) await refundCredits(db, workspaceId, credits, startedAt);
-    else if (!recorded) await record(null);
+    if (!keepCredits) {
+      await refundCredits(db, workspaceId, credits, startedAt);
+      if (visitor) await refundDailyCredits(db, workspaceId, visitor, credits, startedAt);
+    } else if (!recorded) await record(null);
   }
 }

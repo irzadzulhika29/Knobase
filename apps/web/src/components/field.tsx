@@ -1,5 +1,4 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { ChevronDown } from "./icons";
 
 export const controlClass =
   "w-full rounded-xl bg-surface px-3.5 text-ink ring-1 ring-inset ring-field placeholder:text-muted focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent-deep disabled:bg-wash disabled:text-muted";
@@ -43,21 +42,6 @@ export function TextArea({ label, hint, error, className = "", ...rest }: Shared
   return (
     <Field label={label} hint={hint} error={error}>
       {(control) => <textarea {...rest} {...control} className={`${controlClass} field-sizing-content min-h-24 py-2.5 ${className}`} />}
-    </Field>
-  );
-}
-
-export function SelectField({ label, hint, error, children, ...rest }: Shared & ComponentProps<"select">) {
-  return (
-    <Field label={label} hint={hint} error={error}>
-      {(control) => (
-        <span className="relative block">
-          <select {...rest} {...control} className={`${controlClass} h-11 appearance-none pr-10`}>
-            {children}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-        </span>
-      )}
     </Field>
   );
 }

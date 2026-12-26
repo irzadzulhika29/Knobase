@@ -5,7 +5,7 @@ import { chat, type ChatErrorCode } from "@knobase/core/chat/engine";
 import { encodeEvents, SSE_HEADERS } from "@knobase/core/chat/sse";
 import type { Db } from "@knobase/core/db/client";
 import type { MessageSource } from "@knobase/core/db/schema/index";
-import { CHAT_PER_MINUTE, PUBLIC_CHAT_PER_DAY } from "@knobase/core/limits";
+import { CHAT_PER_MINUTE, PUBLIC_CHAT_PER_DAY, PUBLIC_CHAT_PER_VISITOR_DAY } from "@knobase/core/limits";
 import { getPersona } from "@knobase/core/personas";
 import { getProject } from "@knobase/core/projects";
 import { hitRateLimit } from "@knobase/core/rate-limit";
@@ -41,6 +41,16 @@ const chatBody = z.object({
   stream: z.boolean().default(true),
 });
 
+/** Satu pelanggan internet biasanya memegang satu blok /64 IPv6, jadi alamat di dalamnya dihitung sebagai satu pengunjung. */
+export function visitorOf(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [left = "", right] = ip.toLowerCase().split("::");
+  const head = left ? left.split(":") : [];
+  const tail = right ? right.split(":") : [];
+  const groups = right === undefined ? head : [...head, ...Array<string>(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 export function createApp(deps: ApiDeps) {
   const { db } = deps;
   const app = new Hono<{ Variables: Variables }>();
@@ -51,7 +61,7 @@ export function createApp(deps: ApiDeps) {
   const clientIp = (c: Context): string => {
     // Entri terakhir ditulis oleh proxy kita sendiri; sisanya bisa dikarang pengirim.
     const forwarded = deps.trustProxy ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() : undefined;
-    return forwarded || c.env?.incoming?.socket?.remoteAddress || "unknown";
+    return visitorOf(forwarded || c.env?.incoming?.socket?.remoteAddress || "unknown");
   };
 
   app.onError((err, c) => {
@@ -125,7 +135,12 @@ export function createApp(deps: ApiDeps) {
       const limits = [
         hitRateLimit(db, `chat:${keyId}:${kind === "pk" ? clientIp(c) : "server"}`, { limit: CHAT_PER_MINUTE[kind], windowSec: 60 }),
       ];
-      if (kind === "pk") limits.push(hitRateLimit(db, `chat-day:${projectId}`, { limit: PUBLIC_CHAT_PER_DAY, windowSec: 86_400 }));
+      if (kind === "pk") {
+        limits.push(
+          hitRateLimit(db, `chat-day:${projectId}`, { limit: PUBLIC_CHAT_PER_DAY, windowSec: 86_400 }),
+          hitRateLimit(db, `chat-day:${projectId}:${clientIp(c)}`, { limit: PUBLIC_CHAT_PER_VISITOR_DAY, windowSec: 86_400 }),
+        );
+      }
       const blocked = (await Promise.all(limits)).find((l) => !l.ok);
       if (blocked) {
         c.header("retry-after", String(blocked.retryAfter));
@@ -145,6 +160,7 @@ export function createApp(deps: ApiDeps) {
         channel: kind === "pk" ? "web" : "api",
         message: body.data.message,
         conversationId: body.data.conversationId,
+        visitor: kind === "pk" ? clientIp(c) : undefined,
         signal: abort.signal,
       });
 

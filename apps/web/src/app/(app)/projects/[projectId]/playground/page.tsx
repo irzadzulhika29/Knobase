@@ -26,7 +26,7 @@ export default async function PlaygroundPage({ params }: PageProps<"/projects/[p
         answers={{ tone, answerLength, language, showSources }}
         models={modelOptions()}
         savedModel={project.chatModel}
-        note={<SimulationNote env={env} className="mx-5 mt-4" />}
+        intro={<SimulationNote env={env} />}
       />
     </>
   );

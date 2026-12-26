@@ -10,18 +10,6 @@ function axisTop(max: number): number {
   }
 }
 
-/** Kurva mulus yang tidak pernah melewati titik datanya. */
-function smooth(points: [x: number, y: number][]): string {
-  return points
-    .map(([x, y], i) => {
-      if (i === 0) return `M${x} ${y}`;
-      const [px, py] = points[i - 1]!;
-      const mid = (px + x) / 2;
-      return `C${mid} ${py} ${mid} ${y} ${x} ${y}`;
-    })
-    .join("");
-}
-
 const Key = ({ className, children }: { className: string; children: string }) => (
   <li className="flex items-center gap-2">
     <span className={className} aria-hidden="true" />
@@ -33,7 +21,7 @@ export function ActivityChart({ days }: { days: DayCount[] }) {
   const top = axisTop(Math.max(...days.map((d) => Math.max(d.conversations, d.replies))));
   const up = (value: number) => 100 - (value / top) * 100;
   const points = days.map((d, i): [number, number] => [((i + 0.5) / days.length) * 100, up(d.replies)]);
-  const line = smooth(points);
+  const line = points.map(([x, y]) => `${x},${y}`).join(" ");
 
   return (
     <figure className="mt-4">
@@ -55,15 +43,6 @@ export function ActivityChart({ days }: { days: DayCount[] }) {
               <span key={i} className={`border-t ${i === STEPS ? "border-field" : "border-line"}`} />
             ))}
           </div>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            <defs>
-              <linearGradient id="activity" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#56e16c" stopOpacity="0.34" />
-                <stop offset="1" stopColor="#56e16c" stopOpacity="0.02" />
-              </linearGradient>
-            </defs>
-            <path d={`${line}L${points.at(-1)![0]} 100L${points[0]![0]} 100Z`} fill="url(#activity)" />
-          </svg>
           <ol className="absolute inset-0 grid grid-cols-7">
             {days.map((d) => (
               <li key={d.day} className="group relative">
@@ -76,7 +55,7 @@ export function ActivityChart({ days }: { days: DayCount[] }) {
             ))}
           </ol>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible">
-            <path d={line} fill="none" className="stroke-chart-line" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <polyline points={line} fill="none" className="stroke-chart-line" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </svg>
           <ol className="absolute inset-0 grid grid-cols-7">
             {days.map((d, i) => (

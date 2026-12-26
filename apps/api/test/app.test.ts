@@ -9,10 +9,11 @@ import type { ChatModel } from "../../../packages/core/src/ai/types.ts";
 import { localVectors } from "../../../packages/core/src/vectors/local.ts";
 import { createApiKey, listApiKeys, normalizeOrigin, revokeApiKey, setAllowedOrigins } from "../../../packages/core/src/api-keys.ts";
 import { getConversationMessages, listConversations } from "../../../packages/core/src/conversations.ts";
-import { apiKey } from "../../../packages/core/src/db/schema/index.ts";
+import { apiKey, rateLimit } from "../../../packages/core/src/db/schema/index.ts";
+import { PUBLIC_CHAT_PER_VISITOR_DAY } from "../../../packages/core/src/limits.ts";
 import { createProject } from "../../../packages/core/src/projects.ts";
 import { testDb } from "../../../packages/core/test/helpers.ts";
-import { createApp } from "../src/app.ts";
+import { createApp, visitorOf } from "../src/app.ts";
 
 const { db, newWorkspace } = testDb();
 const json = (res: Response): Promise<any> => res.json();
@@ -149,6 +150,22 @@ describe("chat", () => {
     expect(limited.length).toBeGreaterThan(0);
     expect(Number(limited[0]!.headers.get("retry-after"))).toBeGreaterThan(0);
     expect((await from("2.2.2.2")).status).toBe(400);
+  });
+
+  test("alamat IPv6 dalam satu blok /64 dihitung sebagai satu pengunjung", () => {
+    expect(visitorOf("2001:db8:0:1::5")).toBe(visitorOf("2001:DB8:0000:0001:aaaa:bbbb:cccc:dddd"));
+    expect(visitorOf("2001:db8:0:1::5")).not.toBe(visitorOf("2001:db8:0:2::5"));
+    expect(visitorOf("::1")).toBe("0:0:0:0::/64");
+    expect(["1.2.3.4", "::ffff:1.2.3.4", "unknown"].map(visitorOf)).toEqual(["1.2.3.4", "::ffff:1.2.3.4", "unknown"]);
+  });
+
+  test("satu pengunjung tidak bisa menghabiskan jatah harian seluruh project", async () => {
+    const { post, pk, id } = await setup();
+    const windowStart = new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000);
+    await db.insert(rateLimit).values({ key: `chat-day:${id}:3.3.3.3`, windowStart, count: PUBLIC_CHAT_PER_VISITOR_DAY });
+    const from = (ip: string) => post(pk.secret, { message: "Halo" }, { origin: ORIGIN, "x-forwarded-for": ip });
+    expect((await from("3.3.3.3")).status).toBe(429);
+    expect((await from("4.4.4.4")).status).toBe(200);
   });
 });
 

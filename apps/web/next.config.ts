@@ -8,7 +8,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config: NextConfig = {
   transpilePackages: ["@knobase/core", "@knobase/api"],
-  serverExternalPackages: ["pg", "pg-boss", "mammoth", "unpdf"],
+  serverExternalPackages: ["pg", "pg-boss", "mammoth", "jszip", "unpdf"],
   poweredByHeader: false,
   agentRules: false,
   headers: async () => [

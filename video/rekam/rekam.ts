@@ -29,7 +29,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 const folder = await mkdtemp(join(tmpdir(), "knobase-rekam-"));
 const WEB = "http://localhost:3101", API = "http://localhost:4100", SITE = "http://localhost:5501";
-const env = { ...process.env, DATABASE_URL: url, BETTER_AUTH_URL: WEB, API_URL: API, API_PORT: "4100", STORAGE_DIR: folder, SUPABASE_URL: "", SUPABASE_SECRET_KEY: "" };
+const env = { ...process.env, DATABASE_URL: url, BETTER_AUTH_URL: WEB, API_URL: API, API_PORT: "4100", STORAGE_DIR: folder, SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", RESEND_API_KEY: "", EMAIL_FROM: "" };
 
 const children: ChildProcess[] = [];
 const start = (args: string[], cwd: string, more = {}) => {

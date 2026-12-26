@@ -23,7 +23,7 @@ async function talk(workspaceId: string, projectId: string, at: Date, question: 
 
 test("workspace kosong tetap mendapat tujuh hari bernilai nol", async () => {
   const overview = await getOverview(db, await newWorkspace(), now);
-  expect(overview).toMatchObject({ projects: 0, files: 0, filesReady: 0, unanswered: 0, unansweredByProject: [], toInstall: null, recentConversations: [], recentFiles: [] });
+  expect(overview).toMatchObject({ projects: 0, unanswered: 0, unansweredByProject: [], toInstall: null, recentConversations: [], recentFiles: [] });
   expect(overview.week).toEqual({ conversations: 0, replies: 0 });
   expect(overview.days.map((d) => d.day)).toEqual([
     "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24",
@@ -48,8 +48,6 @@ test("angka dihitung per hari Jakarta, dibanding pekan sebelumnya, dan hanya unt
   const overview = await getOverview(db, mine, now);
   expect(overview).toMatchObject({
     projects: 1,
-    files: 2,
-    filesReady: 1,
     unanswered: 1,
     unansweredByProject: [{ projectId: project.id, projectName: "Kopi", total: 1 }],
     toInstall: { id: project.id, name: "Kopi" },

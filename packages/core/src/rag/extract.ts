@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { UserError } from "../errors.ts";
@@ -25,6 +26,19 @@ function decode(bytes: Uint8Array): string {
   }
 }
 
+const MAX_HEADING_CHARS = 300;
+
+/** Tanpa regex yang bisa mundur berulang: satu baris berisi ribuan spasi pernah cukup untuk membuat server macet. */
+function parseHeading(line: string): { level: number; title: string } | null {
+  if (line.length > MAX_HEADING_CHARS) return null;
+  const match = /^(#{1,6})\s+(\S.*)$/.exec(line);
+  if (!match) return null;
+  const full = match[2]!.trimEnd();
+  let end = full.length;
+  while (full[end - 1] === "#") end--;
+  return { level: match[1]!.length, title: full.slice(0, end).trimEnd() || full };
+}
+
 export function markdownSections(markdown: string): Section[] {
   const sections: Section[] = [];
   const path: string[] = [];
@@ -39,12 +53,11 @@ export function markdownSections(markdown: string): Section[] {
 
   for (const line of markdown.split(/\r?\n/)) {
     if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    const match = fenced ? null : /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (match) {
+    const heading = fenced ? null : parseHeading(line);
+    if (heading) {
       flush();
-      const level = match[1]!.length;
-      path.length = level - 1;
-      path[level - 1] = match[2]!;
+      path.length = heading.level - 1;
+      path[heading.level - 1] = heading.title;
     } else {
       lines.push(line);
     }
@@ -72,22 +85,47 @@ function htmlToMarkdown(html: string): string {
     .replace(/&(#?\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole);
 }
 
+const MAX_UNPACKED_BYTES = 40 * 1024 * 1024;
+
+/** DOCX adalah ZIP. File 20 MB bisa mengembang menjadi belasan GB, jadi isinya dihitung dulu dan dihentikan di batasnya. */
+async function checkUnpackedSize(bytes: Uint8Array): Promise<void> {
+  const zip = await JSZip.loadAsync(bytes);
+  let total = 0;
+  for (const entry of Object.values(zip.files)) {
+    await new Promise<void>((done, reject) => {
+      const stream = entry.nodeStream();
+      stream.on("data", (part: Buffer) => {
+        total += part.length;
+        if (total <= MAX_UNPACKED_BYTES) return;
+        stream.pause();
+        reject(new UserError("too_long", "Isi file ini terlalu besar setelah dibuka. Perkecil gambarnya atau pecah menjadi beberapa file."));
+      });
+      stream.on("end", done).on("error", reject);
+    });
+  }
+}
+
+const MAX_PDF_PAGES = 2000;
+
 export async function extract(kind: FileKind, bytes: Uint8Array): Promise<Section[]> {
   let sections: Section[];
   if (kind === "pdf") {
     try {
       // unpdf mengambil alih buffer-nya, jadi beri salinan.
       const pdf = await getDocumentProxy(bytes.slice());
+      if (pdf.numPages > MAX_PDF_PAGES) throw new UserError("too_long", `PDF maksimal ${MAX_PDF_PAGES} halaman. Pecah menjadi beberapa file.`);
       const { text } = await extractText(pdf, { mergePages: false });
       sections = text.map((page, i) => ({ page: i + 1, text: page }));
     } catch (error) {
+      if (error instanceof UserError) throw error;
       if (/password/i.test(String(error))) throw new UserError("protected", "PDF ini dikunci dengan kata sandi.");
       throw new UserError("unreadable", "File tidak bisa dibaca. Mungkin rusak atau tidak lengkap.");
     }
   } else if (kind === "docx") {
-    const { value } = await mammoth
-      .convertToHtml({ buffer: Buffer.from(bytes) }, { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) })
-      .catch(() => {
+    const { value } = await checkUnpackedSize(bytes)
+      .then(() => mammoth.convertToHtml({ buffer: Buffer.from(bytes) }, { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) }))
+      .catch((error) => {
+        if (error instanceof UserError) throw error;
         throw new UserError("unreadable", "File tidak bisa dibaca. Mungkin rusak atau tidak lengkap.");
       });
     sections = markdownSections(htmlToMarkdown(value));

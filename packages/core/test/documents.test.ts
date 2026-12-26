@@ -18,6 +18,7 @@ import {
   storageKey,
   uploadDocument,
 } from "../src/documents.ts";
+import { MAX_WORKSPACE_BYTES } from "../src/limits.ts";
 import { createProject, deleteProject } from "../src/projects.ts";
 import { indexTag, ingestDocument } from "../src/rag/ingest.ts";
 import { retrieve } from "../src/rag/retrieve.ts";
@@ -59,6 +60,14 @@ test("unggah masuk queue lalu siap dipakai, dan proses ulang tidak menggandakan 
   await ingestDocument(s.deps, doc.id);
   expect(await s.statusOf(doc.id)).toMatchObject({ status: "ready", chunkCount: 2, error: null });
   expect((await s.chunksOf(doc.id)).map((c) => c.heading).sort()).toEqual(["Jam", "Retur"]);
+});
+
+test("total ukuran file satu workspace dibatasi, termasuk lintas project", async () => {
+  const s = await setup();
+  const doc = await s.upload("a.txt", "Halo");
+  await db.update(document).set({ size: MAX_WORKSPACE_BYTES - 10 }).where(eq(document.id, doc.id));
+  const other = await createProject(db, s.ws, { name: "Kedua" });
+  await expect(uploadDocument(s.deps, s.ws, other.id, { name: "b.txt", bytes: bytes("lebih dari sepuluh") })).rejects.toMatchObject({ code: "storage_full" });
 });
 
 test("isi yang sama ditolak walau namanya berbeda", async () => {

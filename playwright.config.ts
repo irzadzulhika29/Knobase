@@ -18,6 +18,9 @@ const env = {
   SUPABASE_URL: alone ? "http://localhost:5503" : "",
   SUPABASE_SECRET_KEY: alone ? "uji" : "",
   CRON_SECRET: "rahasia-uji",
+  RESEND_API_KEY: "uji",
+  EMAIL_FROM: "Knobase <halo@contoh.test>",
+  RESEND_BASE_URL: "http://localhost:5504",
 };
 const server = { env, stdout: "ignore", stderr: "pipe", timeout: 30_000 } as const;
 

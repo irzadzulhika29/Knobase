@@ -1,8 +1,8 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { CodeBlock, CopyButton } from "@/components/copy";
-import { Bot } from "@/components/icons";
 import { Tabs } from "@/components/tabs";
 import {
   agentPrompt,
@@ -20,6 +20,7 @@ import {
   STREAM_EVENTS,
   STREAM_SAMPLE,
 } from "@/lib/api-docs";
+import agent from "./agent.webp";
 import { type KeyRow, Keys } from "./keys";
 
 const CONTENTS = [
@@ -38,9 +39,7 @@ export function ApiPath({ projectId, apiUrl, keys }: { projectId: string; apiUrl
     <>
       <Card className="p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent-deep">
-            <Bot className="size-6" />
-          </span>
+          <Image src={agent} alt="" sizes="72px" className="size-[72px] shrink-0" />
           <div className="min-w-0 flex-1 basis-72">
             <h2 className="font-display text-lg font-bold">Serahkan ke AI agent</h2>
             <p className="max-w-[65ch] text-sm text-muted">
@@ -48,7 +47,7 @@ export function ApiPath({ projectId, apiUrl, keys }: { projectId: string; apiUrl
               cara menangani galat.
             </p>
           </div>
-          <CopyButton text={prompt} label="Salin perintah" variant="primary" size="lg" />
+          <CopyButton text={prompt} label="Salin perintah" variant={keys.length > 0 ? "primary" : "secondary"} size="lg" />
         </div>
         <p className="mt-4 text-sm text-soft">
           Key rahasia tidak ikut tertulis. Isi sendiri di server lewat variabel <code className="font-mono text-[13px]">{SECRET_ENV}</code>.

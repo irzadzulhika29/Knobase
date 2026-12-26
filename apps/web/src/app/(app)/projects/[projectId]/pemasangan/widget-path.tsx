@@ -4,7 +4,7 @@ import { Button, IconButton } from "@/components/button";
 import { Card } from "@/components/card";
 import { CodeBlock } from "@/components/copy";
 import { controlClass, TextField } from "@/components/field";
-import { Code, X } from "@/components/icons";
+import { CircleCheck, Code, X } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { Tabs } from "@/components/tabs";
 import { createKeyAction, saveAccentAction, saveOriginsAction } from "@/lib/actions";
@@ -18,6 +18,7 @@ export function WidgetPath({ projectId, apiUrl, accentColor, origins, keys, bot 
   const [color, setColor] = useState(accentColor);
   const valid = /^#[0-9a-f]{6}$/i.test(color);
   const publicKey = keys[0]?.display;
+  const installed = origins.length > 0 && keys.some((key) => key.lastUsedAt);
 
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -46,7 +47,13 @@ export function WidgetPath({ projectId, apiUrl, accentColor, origins, keys, bot 
             <FirstKey projectId={projectId} />
           )}
         </Step>
-        <Step number={3} title="Buka websitemu" text="Ikon chat muncul di kanan bawah. Kalau tidak muncul, pastikan alamat websitemu sama persis dengan domain di langkah 1." />
+        <Step number={3} title="Buka websitemu" text="Ikon chat muncul di kanan bawah. Kalau tidak muncul, pastikan alamat websitemu sama persis dengan domain di langkah 1.">
+          {installed && (
+            <p className="flex items-center gap-2 text-sm font-medium text-ok">
+              <CircleCheck className="size-[18px]" aria-hidden="true" /> Widget sudah terpasang
+            </p>
+          )}
+        </Step>
         {publicKey && (
           <details className="mt-2 border-t border-line pt-3">
             <summary className="mx-5 w-fit cursor-pointer rounded-lg py-2 text-sm font-semibold text-accent-deep md:mx-6">Kelola key publik</summary>
@@ -59,8 +66,7 @@ export function WidgetPath({ projectId, apiUrl, accentColor, origins, keys, bot 
       </Card>
 
       <Card className="p-5 md:p-6 xl:sticky xl:top-28">
-        <h2 className="font-display text-lg font-bold">Pratinjau</h2>
-        <p className="mt-1 mb-4 text-sm text-muted">Begini tampilannya di websitemu. Klik ikonnya untuk membuka dan menutup chat.</p>
+        <h2 className="mb-4 font-display text-lg font-bold">Pratinjau</h2>
         <WidgetPreview color={valid ? color : accentColor} bot={bot} />
         <AccentForm projectId={projectId} saved={accentColor} color={color} valid={valid} onChange={setColor} />
       </Card>

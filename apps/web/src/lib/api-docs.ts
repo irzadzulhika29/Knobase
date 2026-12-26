@@ -1,4 +1,4 @@
-import { CHAT_PER_MINUTE, MAX_MESSAGE_CHARS } from "@knobase/core/limits";
+import { CHAT_PER_MINUTE, MAX_MESSAGE_CHARS, PUBLIC_CHAT_PER_VISITOR_DAY } from "@knobase/core/limits";
 
 /** Satu sumber untuk halaman dokumentasi dan perintah AI agent, supaya keduanya tidak pernah berbeda. */
 
@@ -33,11 +33,11 @@ export const ERRORS: Row[] = [
   { name: "404", note: "not_found", text: "Percakapan tidak ditemukan. Ulangi tanpa conversationId." },
   { name: "413", note: "too_large", text: "Isi permintaan lebih dari 32 KB." },
   { name: "429", note: "rate_limited", text: "Terlalu banyak permintaan. Tunggu sesuai header Retry-After, dalam detik." },
-  { name: "429", note: "quota_exceeded", text: "Kredit bulan ini habis. Mengulang permintaan tidak membantu." },
+  { name: "429", note: "quota_exceeded", text: "Kredit bulan ini atau jatah hari ini habis. Mengulang permintaan tidak membantu." },
   { name: "502, 503", note: "provider_error, model_unavailable", text: "Layanan AI sedang bermasalah. Coba lagi beberapa saat kemudian." },
 ];
 
-export const LIMITS = `Key rahasia: ${CHAT_PER_MINUTE.sk} permintaan per menit. Key publik: ${CHAT_PER_MINUTE.pk} per menit untuk tiap pengunjung. Satu jawaban paling lama 60 detik.`;
+export const LIMITS = `Key rahasia: ${CHAT_PER_MINUTE.sk} permintaan per menit. Key publik: ${CHAT_PER_MINUTE.pk} per menit dan ${PUBLIC_CHAT_PER_VISITOR_DAY} per hari untuk tiap pengunjung. Satu jawaban paling lama 60 detik.`;
 
 export const RESPONSE_SAMPLE = `{
   "conversationId": "8f0c1c52-6b0e-4c1b-9d57-2f6f0a3f7f11",

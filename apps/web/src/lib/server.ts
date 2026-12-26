@@ -2,11 +2,12 @@ import "server-only";
 import { createAi } from "@knobase/core/ai/index";
 import { createAuth } from "@knobase/core/auth";
 import { createDb } from "@knobase/core/db/client";
+import { createMailer } from "@knobase/core/email";
 import { loadEnv } from "@knobase/core/env";
 import { createQueue, type Queue } from "@knobase/core/queue";
 import { createStore } from "@knobase/core/storage";
 import { createVectors } from "@knobase/core/vectors/index";
-import { attachDatabasePool } from "@vercel/functions";
+import { attachDatabasePool, waitUntil } from "@vercel/functions";
 
 /** Koneksi disimpan di globalThis supaya hot reload tidak terus membuka yang baru. */
 const shared = globalThis as unknown as { knobaseDb?: ReturnType<typeof createDb>; knobaseQueue?: Promise<Queue> };
@@ -19,13 +20,16 @@ function create() {
     attachDatabasePool(shared.knobaseDb.pool);
   }
   const { db } = shared.knobaseDb;
+  const mailer = createMailer(env, { development: process.env.NODE_ENV === "development" });
   return {
     env,
     db,
     ai: createAi(env),
     vectors: createVectors(env, db),
     store: createStore(env),
-    auth: createAuth(db, { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL }),
+    /** Lupa kata sandi hanya ditawarkan bila emailnya bisa dikirim. */
+    canResetPassword: mailer !== undefined,
+    auth: createAuth(db, { secret: env.BETTER_AUTH_SECRET, baseURL: env.BETTER_AUTH_URL, mailer, background: waitUntil }),
     /** Dibuka saat pertama dibutuhkan, dan dicoba lagi bila sebelumnya gagal. */
     queue: () =>
       (shared.knobaseQueue ??= createQueue(env.DATABASE_URL).catch((error) => {

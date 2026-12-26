@@ -27,12 +27,12 @@ export function ProjectList({ projects }: { projects: Project[] }) {
 
   return (
     <>
-      <PageHeader title="Semua project" description="Satu project adalah satu chatbot dengan satu endpoint." actions={<NewProjectButton />} />
+      <PageHeader title="Semua project" actions={projects.length > 0 && <NewProjectButton />} />
 
       {projects.length === 0 ? (
         <Card>
           <EmptyState title="Buat project pertamamu" action={<NewProjectButton size="md" />}>
-            Isi dengan file bisnismu, atur personanya, lalu pasang di website lewat satu endpoint.
+            Satu project adalah satu chatbot. Isi dengan file bisnismu, atur personanya, lalu pasang di website.
           </EmptyState>
         </Card>
       ) : shown.length === 0 ? (

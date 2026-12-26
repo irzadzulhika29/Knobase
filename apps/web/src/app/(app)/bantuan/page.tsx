@@ -24,6 +24,10 @@ const QUESTIONS = [
     "Bagaimana memperbarui isi file?",
     "Unggah versi barunya, lalu hapus yang lama. Selama keduanya ada, bot bisa mengutip informasi lama.",
   ],
+  [
+    "Berapa lama widget mengingat pengunjung?",
+    "7 hari sejak pesan terakhir, di browser yang sama. Pengunjung bisa menghapusnya dengan tombol Mulai percakapan baru di kepala chat. Riwayatnya tetap ada di Percakapan.",
+  ],
   ["Apa itu kredit?", "Satuan pemakaian balasan. Model hemat memakai 1 kredit per balasan, model yang lebih teliti memakai lebih banyak."],
   [
     "Apa beda key pk_ dan sk_?",
@@ -33,7 +37,7 @@ const QUESTIONS = [
 
 export default function HelpPage() {
   return (
-    <Sheet title="Bantuan" description="Langkah singkat dan jawaban untuk hal yang sering ditanyakan.">
+    <Sheet title="Bantuan">
       <SheetBody className="max-w-3xl">
         <h2 className="font-display text-lg font-bold">Dari file ke chatbot</h2>
         <ol className="mt-3 divide-y divide-line">

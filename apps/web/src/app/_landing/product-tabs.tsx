@@ -2,6 +2,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { Check } from "@/components/icons";
+import { segmentClass, segmentsClass } from "@/components/segments";
 
 export type ProductTab = {
   name: string;
@@ -34,7 +35,7 @@ export function ProductTabs({ label, tabs }: { label: string; tabs: ProductTab[]
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="mx-auto grid w-full max-w-[560px] grid-cols-2 gap-1 rounded-[20px] bg-surface p-1.5 sm:grid-cols-4 sm:rounded-full"
+        className={`mx-auto grid w-full max-w-[520px] grid-cols-2 sm:grid-cols-4 ${segmentsClass}`}
       >
         {tabs.map((tab, index) => (
           <button
@@ -49,7 +50,7 @@ export function ProductTabs({ label, tabs }: { label: string; tabs: ProductTab[]
             aria-controls={`${id}-panel-${index}`}
             tabIndex={active === index ? 0 : -1}
             onClick={() => setActive(index)}
-            className={`h-11 rounded-full px-4 font-semibold transition-colors ${active === index ? "bg-accent text-on-accent" : "text-soft hover:text-ink"}`}
+            className={segmentClass(active === index)}
           >
             {tab.name}
           </button>

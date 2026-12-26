@@ -1,6 +1,7 @@
 "use server";
 import { findModel, isAvailable } from "@knobase/core/ai/catalog";
 import { type ApiKeyKind, createApiKey, revokeApiKey, setAllowedOrigins } from "@knobase/core/api-keys";
+import { renameWorkspace } from "@knobase/core/auth";
 import { deleteDocument, retryDocument } from "@knobase/core/documents";
 import { UserError } from "@knobase/core/errors";
 import { type AnswerOptions, type PersonaInput, updateAnswerOptions, updatePersona } from "@knobase/core/personas";
@@ -25,6 +26,14 @@ async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
 }
 
 const gone = () => new UserError("not_found", "Project ini sudah tidak ada.");
+
+export async function renameWorkspaceAction(name: string): Promise<Result> {
+  const { workspaceId } = await requireWorkspace();
+  return attempt(async () => {
+    await renameWorkspace(services().db, workspaceId, String(name));
+    return undefined;
+  });
+}
 
 export async function createProjectAction(name: string): Promise<Result<string>> {
   const { workspaceId } = await requireWorkspace();

@@ -20,7 +20,7 @@ export default async function PersonaPage({ params }: PageProps<"/projects/[proj
       saved={persona}
       savedModel={project.chatModel}
       models={modelOptions()}
-      note={<SimulationNote env={env} className="mx-5 mt-4" />}
+      intro={<SimulationNote env={env} />}
     />
   );
 }

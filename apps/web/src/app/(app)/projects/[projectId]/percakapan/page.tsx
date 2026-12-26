@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { IconTile } from "@/components/icon-tile";
 import { MessageSquareText } from "@/components/icons";
+import { SegmentLinks } from "@/components/segments";
 import { EmptyState, Sheet } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
 import { formatDateTime } from "@/lib/format";
@@ -29,20 +30,14 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
   return (
       <Sheet
         title="Percakapan"
-        description={
-          unansweredOnly
-            ? "Pertanyaan yang jawabannya tidak ada di file. Tambahkan informasinya supaya bot bisa menjawab."
-            : "Semua yang ditanyakan pelanggan, dari semua channel."
-        }
         actions={
-          <nav aria-label="Saring percakapan" className="flex rounded-xl bg-forest p-1">
-            <Filter href={link(1, false)} active={!unansweredOnly}>
-              Semua
-            </Filter>
-            <Filter href={link(1, true)} active={unansweredOnly}>
-              Tidak terjawab
-            </Filter>
-          </nav>
+          <SegmentLinks
+            label="Saring percakapan"
+            items={[
+              { href: link(1, false), name: "Semua", active: !unansweredOnly },
+              { href: link(1, true), name: "Tidak terjawab", active: unansweredOnly },
+            ]}
+          />
         }
       >
         {rows.length === 0 ? (
@@ -52,7 +47,7 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
               : "Percakapan dari website, API, dan playground akan muncul di sini."}
           </EmptyState>
         ) : (
-          <table className="data-table">
+          <table className="data-table tiled">
             <thead>
               <tr>
                 <th>Pertanyaan pertama</th>
@@ -66,7 +61,7 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
                 <tr key={row.id}>
                   <td>
                     <Link href={`${base}/${row.id}`} className="flex items-center gap-3.5 after:absolute after:inset-0">
-                      <IconTile icon={MessageSquareText} tone={row.unanswered > 0 ? "amber" : "green"} />
+                      <IconTile icon={MessageSquareText} tone="plain" />
                       <span className="min-w-0">
                         <span className="line-clamp-1 wrap-anywhere">{row.firstQuestion}</span>
                         {row.unanswered > 0 && <span className="block text-[13px] text-warn">{row.unanswered} tidak terjawab</span>}
@@ -74,7 +69,7 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
                     </Link>
                   </td>
                   <td className="whitespace-nowrap">{channelName(row.channel)}</td>
-                  <td className="whitespace-nowrap">{row.messageCount} pesan</td>
+                  <td className="whitespace-nowrap max-md:hidden">{row.messageCount} pesan</td>
                   <td className="whitespace-nowrap">{formatDateTime(row.lastMessageAt)}</td>
                 </tr>
               ))}
@@ -98,13 +93,3 @@ export default async function ConversationsPage({ params, searchParams }: PagePr
       </Sheet>
   );
 }
-
-const Filter = ({ href, active, children }: { href: string; active: boolean; children: string }) => (
-  <Link
-    href={href}
-    aria-current={active ? "page" : undefined}
-    className={`grid h-10 place-items-center rounded-lg px-4 text-sm font-semibold transition-colors ${active ? "bg-white text-ink" : "text-white/80 hover:text-white"}`}
-  >
-    {children}
-  </Link>
-);

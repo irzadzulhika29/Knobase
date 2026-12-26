@@ -1,19 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { FileText, Zap } from "@/components/icons";
+import { FileText } from "@/components/icons";
 import { Logo } from "@/components/logo";
-import { getWorkspace } from "@/lib/session";
 import owner from "./pemilik-toko.webp";
 
-export default async function AuthLayout({ children }: { children: ReactNode }) {
-  if (await getWorkspace()) redirect("/ringkasan");
+export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="grid min-h-dvh place-items-center overflow-clip bg-[#d9f3de] px-5 py-8 short:py-3 lg:short:py-5 sm:px-10">
-      <div className="relative isolate w-full max-w-[480px] lg:max-w-[1180px]">
-        <span aria-hidden="true" className="absolute -top-6 -left-6 -z-10 size-20 rounded-full bg-linear-to-br from-accent to-accent-deep max-sm:-left-3" />
-        <span aria-hidden="true" className="absolute -right-10 -bottom-7 -z-10 size-24 rounded-full bg-white max-sm:-right-3" />
+      <div className="w-full max-w-[480px] lg:max-w-[1180px]">
         <div className="grid overflow-clip rounded-[28px] bg-surface shadow-[0_40px_90px_-30px_rgb(0_38_29/0.45)] lg:min-h-[min(100dvh-4rem,820px)] lg:short:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-2">
           <div className="relative flex flex-col items-center justify-center px-6 pt-8 pb-10 short:py-5 sm:px-12 lg:py-20 lg:short:py-8">
             <Link href="/" aria-label="Knobase, halaman depan" className="mb-8 rounded-xl short:mb-3 lg:absolute lg:top-8 lg:left-8 lg:mb-0! lg:short:top-5 lg:short:left-6">
@@ -32,9 +27,6 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
             </svg>
             <div className="relative aspect-[350/460] h-[min(460px,60dvh)] rounded-[44px] bg-white/20 ring-1 ring-white/70 ring-inset">
               <Image src={owner} alt="" preload sizes="330px" className="absolute bottom-0 left-[10%] w-[94%] max-w-none" />
-              <span className="absolute bottom-[17%] -left-8 grid size-17 place-items-center rounded-full bg-white shadow-float">
-                <Zap className="size-7 text-[#ffad12]" />
-              </span>
               <ChatBubbles />
             </div>
           </div>

@@ -13,22 +13,25 @@ const ICONS = {
 };
 const FULL_SCREEN = "(width <= 480px)";
 const MAX_SAVED_TURNS = 40;
+const REMEMBER_MS = 7 * 86_400_000;
 
 type Turn = { role: "user" | "assistant"; text: string; sources?: MessageSource[] };
 type Saved = { conversationId?: string; turns: Turn[] };
 
-/** Percakapan bertahan saat pengunjung berpindah halaman, dan hilang saat tab ditutup. */
+/** Percakapan tersimpan di browser pengunjung sampai 7 hari sejak pesan terakhir, atau sampai ia memulai yang baru. */
 const storage = {
   read(key: string): Saved {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as Saved | null;
-      if (Array.isArray(saved?.turns)) return saved;
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as (Saved & { savedAt: number }) | null;
+      if (Array.isArray(saved?.turns) && Date.now() - saved.savedAt < REMEMBER_MS) return saved;
+      localStorage.removeItem(key);
     } catch {}
     return { turns: [] };
   },
   write(key: string, { conversationId, turns }: Saved) {
     try {
-      sessionStorage.setItem(key, JSON.stringify({ conversationId, turns: turns.slice(-MAX_SAVED_TURNS) }));
+      if (turns.length === 0) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify({ conversationId, turns: turns.slice(-MAX_SAVED_TURNS), savedAt: Date.now() }));
     } catch {}
   },
 };
@@ -179,7 +182,7 @@ export class KnobaseChatElement extends HTMLElement {
         try {
           for await (const event of client.ask(question, conversationId, signal)) handle(event);
         } catch (error) {
-          // Percakapan yang tersimpan di tab bisa sudah dihapus pemiliknya. Lanjutkan sebagai percakapan baru.
+          // Percakapan yang tersimpan di browser bisa sudah dihapus pemiliknya. Lanjutkan sebagai percakapan baru.
           if (!(error instanceof ApiError && error.code === "not_found" && conversationId && !reply.text)) throw error;
           conversationId = undefined;
           for await (const event of client.ask(question, undefined, signal)) handle(event);
@@ -261,7 +264,18 @@ export class KnobaseChatElement extends HTMLElement {
       void ask(text);
     });
 
-    window.addEventListener("pagehide", save, { signal: life });
+    // Hanya bila ada jawaban yang belum selesai. Tab lama yang ditutup tidak boleh menimpa percakapan dari tab lain.
+    window.addEventListener("pagehide", () => partial && save(), { signal: life });
+    window.addEventListener(
+      "storage",
+      (event) => {
+        if (event.key !== storageKey || running) return;
+        ({ turns, conversationId } = storage.read(storageKey));
+        draw();
+        toBottom();
+      },
+      { signal: life },
+    );
 
     labelClosed();
     draw();

@@ -38,13 +38,6 @@ export const Bot = icon(
   </>,
   shape(dot(12, 3.4, 2.2)),
 );
-export const Camera = icon(
-  <>
-    {shape(box(2, 6, 20, 15, 4.2), dot(12, 13.5, 4.5))}
-    {shape(box(8, 3, 8, 4.5, 2))}
-  </>,
-  shape(dot(12, 13.5, 2.7)),
-);
 export const ChartNoAxesColumn = icon(shape(box(9.6, 3, 4.8, 18, 1.9)), shape(box(3, 11, 4.8, 10, 1.9), box(16.2, 7, 4.8, 14, 1.9)));
 export const CircleAlert = icon(
   <>
@@ -63,10 +56,6 @@ export const CircleHelp = icon(
 );
 export const Clock = icon(line("M12 6.8V12l3.3 2.2", 2.4), DISC);
 export const Code = icon(line("M9 8.5 5.7 12 9 15.5M15 8.5l3.3 3.5-3.3 3.5"), shape(box(1.5, 3.5, 21, 17, 4.5)));
-export const Braces = icon(
-  line("M9.7 7.5c-1.8 0-2 .9-2 2.2S7.2 12 6 12c1.2 0 1.7 1 1.7 2.3s.2 2.2 2 2.2M14.3 7.5c1.8 0 2 .9 2 2.2S16.8 12 18 12c-1.2 0-1.7 1-1.7 2.3s-.2 2.2-2 2.2", 2.1),
-  shape(box(1.5, 3.5, 21, 17, 4.5)),
-);
 export const Coins = icon(shape(dot(9, 9, 7), box(8, 5.7, 2, 6.6, 1)), shape(dot(15.5, 15.5, 6.5)));
 export const Copy = icon(shape(box(2.5, 8, 13.5, 13.5, 3.6)), shape(box(8, 2.5, 13.5, 13.5, 3.6)));
 export const FileText = icon(shape(PAGE, bar(7.5, 12.5, 9), bar(7.5, 16.5, 5.5)), PAGE_FOLD);
@@ -74,7 +63,6 @@ export const FileType = icon(shape(PAGE, "M8.9 12h6.2a1.1 1.1 0 0 1 0 2.2h-2V18a
 export const Files = icon(shape(box(3, 6, 13, 16, 3.2), bar(6.2, 11, 6.6), bar(6.2, 15.2, 4.2)), shape("M11.2 2h6.6A3.2 3.2 0 0 1 21 5.2v9.6a3.2 3.2 0 0 1-3.2 3.2h-.3V9.2a4.7 4.7 0 0 0-4.7-4.7H8.1A3.2 3.2 0 0 1 11.2 2z"));
 export const Folder = icon(shape(FOLDER, dot(8.7, 14.8, 1.5), dot(15.3, 14.8, 1.5)), shape(box(5, 2.5, 14, 9, 2.4)));
 export const FolderOpen = icon(shape(FOLDER, bar(6, 16.3, 7)), shape(box(11.5, 2.5, 8, 9, 2)));
-export const Globe = icon(line("M2.9 12h18.2M12 2.9c4.6 5 4.6 13.2 0 18.2-4.6-5-4.6-13.2 0-18.2z", 1.9), DISC);
 export const Inbox = icon(
   shape("M2.5 13h5a1.6 1.6 0 0 1 1.5 1.1 3.2 3.2 0 0 0 6 0 1.6 1.6 0 0 1 1.5-1.1h5v4.5a4 4 0 0 1-4 4h-11a4 4 0 0 1-4-4z"),
   shape(box(2.5, 2.5, 19, 16, 4)),
@@ -138,14 +126,6 @@ export const Settings = icon(
   </>,
   shape(dot(12, 12, 3.5)),
 );
-export const Share2 = icon(
-  <>
-    {shape(dot(6, 12, 4))}
-    {shape(dot(18, 5.5, 3.5))}
-    {shape(dot(18, 18.5, 3.5))}
-  </>,
-  line("M18 5.5 6 12l12 6.5", 2.5),
-);
 export const ShieldCheck = icon(
   line(CHECK, 2.5),
   shape("M10.9 2.2a3 3 0 0 1 2.2 0l6 2.3A3 3 0 0 1 21 7.3V12c0 5-3.6 8.3-7.9 9.8a3.3 3.3 0 0 1-2.2 0C6.6 20.3 3 17 3 12V7.3a3 3 0 0 1 1.9-2.8z"),
@@ -171,7 +151,6 @@ export const Upload = icon(
   shape("M3.5 12.5h17a1.3 1.3 0 0 1 1.3 1.3V17a4.5 4.5 0 0 1-4.5 4.5H6.7A4.5 4.5 0 0 1 2.2 17v-3.2a1.3 1.3 0 0 1 1.3-1.3z"),
 );
 export const UserRound = icon(shape(dot(12, 7.2, 5)), shape("M3 19.3c0-3.5 4-5.8 9-5.8s9 2.3 9 5.8c0 1.6-1.2 2.7-2.9 2.7H5.9C4.2 22 3 20.9 3 19.3z"));
-export const Zap = icon(shape("M13.6 2.5 4.6 13a1.2 1.2 0 0 0 .9 2h5.1l-1 6.2c-.2 1.2 1.2 1.8 1.9.9l8.7-10.7a1.2 1.2 0 0 0-.9-2h-5l1.1-6c.2-1.2-1.1-1.8-1.8-.9z"));
 
 // Tanda kendali: tetap garis, supaya terbaca cepat di ukuran kecil
 export const ArrowLeft = icon(line("M20 12H4.5M11 5.5 4.5 12l6.5 6.5"));

@@ -4,13 +4,10 @@ export const Card = ({ children, className = "" }: { children: ReactNode; classN
   <section className={`relative min-w-0 rounded-card bg-surface shadow-card ${className}`}>{children}</section>
 );
 
-export const CardTitle = ({ children, note, aside }: { children: ReactNode; note?: ReactNode; aside?: ReactNode }) => (
-  <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-    <div className="min-w-0">
-      <h2 className="font-display text-xl font-bold tracking-[-0.01em]">{children}</h2>
-      {note && <p className="mt-0.5 text-sm text-muted">{note}</p>}
-    </div>
-    {aside}
+export const CardTitle = ({ children, note }: { children: ReactNode; note?: ReactNode }) => (
+  <header>
+    <h2 className="font-display text-xl font-bold tracking-[-0.01em]">{children}</h2>
+    {note && <p className="mt-0.5 text-sm text-muted">{note}</p>}
   </header>
 );
 

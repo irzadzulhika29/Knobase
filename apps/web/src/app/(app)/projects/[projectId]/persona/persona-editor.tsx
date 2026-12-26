@@ -14,9 +14,9 @@ import { savePersonaAction } from "@/lib/actions";
 
 const MAX_SUGGESTIONS = 4;
 
-type Props = { projectId: string; saved: PersonaInput; savedModel: string; models: ModelOption[]; note: ReactNode };
+type Props = { projectId: string; saved: PersonaInput; savedModel: string; models: ModelOption[]; intro: ReactNode };
 
-export function PersonaEditor({ projectId, saved, savedModel, models, note }: Props) {
+export function PersonaEditor({ projectId, saved, savedModel, models, intro }: Props) {
   const [form, setForm] = useState(saved);
   const [modelId, setModelId] = useState(savedModel);
   const [error, setError] = useState<string>();
@@ -44,7 +44,7 @@ export function PersonaEditor({ projectId, saved, savedModel, models, note }: Pr
 
   return (
     <>
-      <PageHeader title="Persona" description="Atur siapa bot ini dan bagaimana ia menjawab. Faktanya selalu diambil dari file." />
+      <PageHeader title="Persona" description="Isi jawaban selalu diambil dari file." />
       <div className="flex items-start gap-6">
         <form onSubmit={submit} className="min-w-0 grow">
           <Card>
@@ -159,7 +159,8 @@ export function PersonaEditor({ projectId, saved, savedModel, models, note }: Pr
             botName={saved.botName}
             greeting={saved.greeting}
             suggestions={saved.suggestions}
-            note={dirty ? <p className="px-5 pt-4 text-[13px] text-warn">Simpan dulu supaya perubahan berlaku di sini.</p> : note}
+            intro={intro}
+            note={dirty && <p className="px-5 pt-4 text-[13px] text-warn">Simpan dulu supaya perubahan berlaku di sini.</p>}
             className="w-full"
           />
         </aside>

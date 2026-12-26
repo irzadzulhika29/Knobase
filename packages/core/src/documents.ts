@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, lt, or, sql, sum } from "drizzle-orm";
 import type { Db, Tx } from "./db/client.ts";
 import { document } from "./db/schema/index.ts";
 import { isUuid, UserError } from "./errors.ts";
-import { MAX_FILE_BYTES } from "./limits.ts";
+import { MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, UPLOADS_PER_HOUR } from "./limits.ts";
 import { getProject } from "./projects.ts";
 import { detectKind } from "./rag/extract.ts";
+import { hitRateLimit } from "./rate-limit.ts";
 import type { FileStore } from "./storage.ts";
 import type { DocumentRef, ProjectRef, VectorStore } from "./vectors/types.ts";
 
@@ -41,6 +42,10 @@ async function checkRoom(db: Db, workspaceId: string, projectId: string, size: n
   const [total] = await db.select({ n: count() }).from(document).where(eq(document.projectId, projectId));
   if (total!.n >= MAX_FILES_PER_PROJECT) {
     throw new UserError("too_many_files", `Satu project maksimal ${MAX_FILES_PER_PROJECT} file.`);
+  }
+  const [stored] = await db.select({ bytes: sum(document.size).mapWith(Number) }).from(document).where(eq(document.workspaceId, workspaceId));
+  if ((stored!.bytes ?? 0) + size > MAX_WORKSPACE_BYTES) {
+    throw new UserError("storage_full", `Semua file di workspace ini maksimal ${MAX_WORKSPACE_BYTES / 1024 / 1024} MB. Hapus file yang tidak dipakai.`);
   }
 }
 
@@ -99,6 +104,9 @@ export async function beginUpload(
 ): Promise<{ documentId: string; url: string }> {
   if (!store.uploadUrl) throw new UserError("direct_upload_unavailable", "Unggah langsung tidak tersedia di server ini.");
   await checkRoom(db, workspaceId, projectId, file.size);
+  // Isi yang sudah terunggah tetapi belum dicatat tidak terhitung di atas, jadi jumlah alamatnya yang dibatasi.
+  const { ok } = await hitRateLimit(db, `upload:${workspaceId}`, { limit: UPLOADS_PER_HOUR, windowSec: 3600 });
+  if (!ok) throw new UserError("rate_limited", "Terlalu banyak unggahan dalam satu jam. Coba lagi nanti.");
   const documentId = randomUUID();
   const url = await store.uploadUrl(storageKey({ id: documentId, workspaceId, projectId }));
   await db.transaction((tx) => queue.cleanup({ workspaceId, projectId, documentId, onlyIfAbandoned: true }, tx, ABANDONED_AFTER_SEC));

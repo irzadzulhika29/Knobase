@@ -11,17 +11,22 @@ export const getWorkspace = cache(async () => {
   const { auth, db } = services();
   const current = await auth.api.getSession({ headers: await headers() });
   if (!current) return null;
-  const { user, session } = current;
+  const { user } = current;
   return {
     userId: user.id,
     userName: user.name,
     email: user.email,
-    workspaceId: session.activeOrganizationId ?? (await ensureWorkspace(db, user.id)),
+    workspaceId: await ensureWorkspace(db, user.id),
   };
 });
 
 export async function requireWorkspace() {
   return (await getWorkspace()) ?? redirect("/masuk");
+}
+
+/** Untuk halaman masuk dan daftar. */
+export async function requireGuest() {
+  if (await getWorkspace()) redirect("/ringkasan");
 }
 
 export const requireProject = cache(async (projectId: string) => {

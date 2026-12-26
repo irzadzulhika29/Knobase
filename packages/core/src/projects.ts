@@ -1,8 +1,9 @@
-import { and, count, desc, eq, getTableColumns } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Db, Tx } from "./db/client.ts";
 import { document, persona, project } from "./db/schema/index.ts";
 import type { CleanupQueue } from "./documents.ts";
 import { isUuid, UserError } from "./errors.ts";
+import { MAX_PROJECTS } from "./limits.ts";
 
 export type Project = typeof project.$inferSelect;
 export type ProjectPatch = Partial<Pick<Project, "name" | "chatModel" | "accentColor">>;
@@ -24,6 +25,10 @@ const owned = (workspaceId: string, projectId: string) =>
 export async function createProject(db: Db, workspaceId: string, input: { name: string }): Promise<Project> {
   const name = cleanName(input.name);
   return db.transaction(async (tx) => {
+    // Permintaan bersamaan tidak boleh melewati batasnya.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`project:${workspaceId}`}))`);
+    const [total] = await tx.select({ n: count() }).from(project).where(eq(project.workspaceId, workspaceId));
+    if (total!.n >= MAX_PROJECTS) throw new UserError("too_many_projects", `Satu workspace maksimal ${MAX_PROJECTS} project.`);
     const [row] = await tx.insert(project).values({ workspaceId, name, accentColor: ACCENT }).returning();
     await tx.insert(persona).values({
       projectId: row!.id,

@@ -2,7 +2,7 @@
 import type { CatalogModel } from "@knobase/core/ai/catalog";
 import { type ReactNode, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight } from "@/components/icons";
-import { Popover } from "@/components/menu";
+import { Popover } from "@/components/popover";
 
 export type ModelOption = CatalogModel & { available: boolean };
 type Props = {
@@ -62,7 +62,7 @@ export function ModelPicker({ models, value, onChange, note, look }: Props) {
       align={look === "field" ? "start" : "end"}
       width={look === "field" ? 420 : 360}
       maxHeight={520}
-      onClosed={() => setShowAll(false)}
+      onOpen={() => setShowAll(false)}
       className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${LOOK[look]}`}
       trigger={
         <>

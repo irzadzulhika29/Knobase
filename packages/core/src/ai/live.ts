@@ -4,6 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { type LanguageModel, streamText } from "ai";
 import { EMBEDDING_DIM } from "../db/schema/app.ts";
 import { requestJson } from "../http.ts";
+import { MAX_ANSWER_TOKENS } from "../limits.ts";
 import { PINECONE_API, pineconeHeaders, type PineconeOptions } from "../vectors/pinecone.ts";
 import type { ChatRoute } from "./catalog.ts";
 import type { ChatModel, Embedder, Reranker } from "./types.ts";
@@ -74,14 +75,13 @@ const languageModel: Record<ChatRoute["via"], (apiKey: string, id: string, sumop
 
 export function liveChatModel({ via, modelId, apiKey }: ChatRoute, sumopodUrl: string): ChatModel {
   return {
-    async *stream({ system, messages, signal }) {
+    async *stream({ system, messages, maxOutputTokens = MAX_ANSWER_TOKENS, signal }) {
       const result = streamText({
         model: languageModel[via](apiKey, modelId, sumopodUrl),
         instructions: system,
         messages,
         abortSignal: signal,
-        // Token berpikir ikut dihitung di sini, jadi jangan dibuat terlalu ketat.
-        maxOutputTokens: 4000,
+        maxOutputTokens,
         // Jawaban dari sumber yang sudah disediakan tidak butuh penalaran panjang.
         providerOptions: {
           anthropic: { effort: "low" },

@@ -29,6 +29,7 @@ Tanpa API key, semuanya berjalan dalam **mode simulasi**: pencarian mencocokkan 
 | Pembuatan vektor (BAAI/bge-m3) | Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
 | Akun, project, dan riwayat chat | Supabase Postgres, Session pooler port 5432 | `DATABASE_URL` |
 | File asli | Supabase Storage, bucket privat | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
+| Email verifikasi dan lupa kata sandi | Resend | `RESEND_API_KEY`, `EMAIL_FROM` |
 | Jawaban | Sumopod, atau langsung ke Claude, OpenAI, dan Gemini | `SUMOPOD_API_KEY`, atau `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
 
 Isi `.env`, lalu jalankan sekali:
@@ -44,6 +45,15 @@ File yang sudah diunggah diproses ulang otomatis saat tempat vektornya berganti,
 
 Batas paket gratis yang perlu diingat: Pinecone 100 project (namespace) dan 500 pengurutan ulang per bulan, Supabase 500 MB database, 1 GB file, 15 koneksi, dan dijeda bila sepi sekitar seminggu.
 
+### Email verifikasi dan lupa kata sandi
+
+1. Buat API key di [resend.com](https://resend.com), lalu verifikasi domain pengirimnya di menu **Domains**.
+2. Isi `.env`: `RESEND_API_KEY=re_...` dan `EMAIL_FROM=Knobase <halo@domainmu.com>`.
+
+Tanpa domain sendiri, `EMAIL_FROM=Knobase <onboarding@resend.dev>` hanya bisa mengirim ke email pemilik akun Resend. Cukup untuk mencoba, tetapi orang lain tidak akan bisa mendaftar.
+
+Begitu keduanya terisi, setiap akun wajib memverifikasi email sebelum masuk, termasuk akun lama: tautannya dikirim saat mereka mencoba masuk. Bila kosong, verifikasi dan lupa kata sandi mati; dengan `npm run dev`, tautan lupa kata sandi ditulis di terminal.
+
 ## Deploy ke Vercel
 
 Dashboard, API publik, `widget.js`, dan pemrosesan file jalan di satu proyek Vercel. Vektor, database, dan file tetap di layanan pada tabel di atas, jadi semuanya harus sudah terisi dan `npm run db:migrate` sudah dijalankan.
@@ -51,7 +61,10 @@ Dashboard, API publik, `widget.js`, dan pemrosesan file jalan di satu proyek Ver
 1. Push repo ke GitHub, lalu di Vercel pilih **Add New > Project** dan impor repo-nya.
 2. Isi **Root Directory** dengan `apps/web`. Setelan lain sudah ada di [vercel.json](apps/web/vercel.json).
 3. Di **Environment Variables**, tempel isi `.env`, lalu tambahkan `CRON_SECRET` berisi teks acak minimal 16 karakter.
-4. Klik **Deploy**.
+4. Tambahkan `DATABASE_CA_CERT` berisi sertifikat dari Supabase (**Database Settings > SSL Configuration > Download certificate**), tempel seluruh isinya. Tanpa ini server menolak berjalan, karena koneksi databasenya tidak bisa dipastikan sampai ke Supabase. Di komputer sendiri cukup isi `DATABASE_CA_FILE` dengan lokasi filenya.
+5. Isi `RESEND_API_KEY` dan `EMAIL_FROM` sebelum pendaftaran dibuka untuk umum. Tanpa keduanya, siapa pun bisa mendaftar dengan email orang lain dan mendapat kredit gratis berkali-kali.
+6. Klik **Deploy**.
+7. Setelah memakai domain sendiri, isi `BETTER_AUTH_URL` dengan alamat itu lalu deploy ulang, karena sitemap dan canonical mengikutinya. Daftarkan domainnya di [Google Search Console](https://search.google.com/search-console), lalu kirim `https://domainmu/sitemap.xml`. Daftar halamannya ada di [site.ts](apps/web/src/lib/site.ts).
 
 Yang disesuaikan sendiri saat jalan di Vercel ([env.ts](packages/core/src/env.ts)):
 
