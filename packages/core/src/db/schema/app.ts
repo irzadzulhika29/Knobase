@@ -13,6 +13,7 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
+import { type AvatarId, DEFAULT_AVATAR } from "../../avatars.ts";
 import { organization } from "./auth.ts";
 
 export const EMBEDDING_DIM = 1024;
@@ -54,6 +55,7 @@ export const persona = pgTable("persona", {
     .references(() => project.id, { onDelete: "cascade" }),
   workspaceId: workspaceRef(),
   botName: text("bot_name").notNull(),
+  avatar: text("avatar").$type<AvatarId>().notNull().default(DEFAULT_AVATAR),
   instructions: text("instructions").notNull().default(""),
   tone: text("tone").$type<Tone>().notNull().default("ramah"),
   answerLength: text("answer_length").$type<AnswerLength>().notNull().default("ringkas"),

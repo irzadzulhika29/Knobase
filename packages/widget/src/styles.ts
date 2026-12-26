@@ -56,7 +56,8 @@ dialog[open] { display: flex; flex-direction: column; transition: opacity .16s e
 @starting-style { dialog[open] { opacity: 0; translate: 0 10px; } }
 dialog::backdrop { background: none; }
 
-header { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 10px 8px 20px; background: var(--accent); color: var(--on-accent); }
+header { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 10px 8px 16px; background: var(--accent); color: var(--on-accent); }
+header img { flex: none; margin-right: 4px; border-radius: 50%; }
 header h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 header button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
 header button:focus-visible { outline-color: currentColor; outline-offset: -3px; }

@@ -11,12 +11,13 @@ import { Notice } from "@/components/notice";
 import { Card } from "@/components/card";
 import { PageHeader, SheetBody } from "@/components/sheet";
 import { savePersonaAction } from "@/lib/actions";
+import { type AvatarOption, AvatarPicker } from "./avatar-picker";
 
 const MAX_SUGGESTIONS = 4;
 
-type Props = { projectId: string; saved: PersonaInput; savedModel: string; models: ModelOption[]; intro: ReactNode };
+type Props = { projectId: string; saved: PersonaInput; avatars: AvatarOption[]; savedModel: string; models: ModelOption[]; intro: ReactNode };
 
-export function PersonaEditor({ projectId, saved, savedModel, models, intro }: Props) {
+export function PersonaEditor({ projectId, saved, avatars, savedModel, models, intro }: Props) {
   const [form, setForm] = useState(saved);
   const [modelId, setModelId] = useState(savedModel);
   const [error, setError] = useState<string>();
@@ -50,6 +51,7 @@ export function PersonaEditor({ projectId, saved, savedModel, models, intro }: P
           <Card>
             <SheetBody className="@container max-w-3xl space-y-6 md:pt-6">
               {error && <Notice kind="error">{error}</Notice>}
+              <AvatarPicker avatars={avatars} value={form.avatar} onChange={(id) => set("avatar", id)} />
               <TextField
                 label="Nama bot"
                 value={form.botName}
@@ -157,6 +159,7 @@ export function PersonaEditor({ projectId, saved, savedModel, models, intro }: P
           <ChatPanel
             projectId={projectId}
             botName={saved.botName}
+            avatarUrl={avatars.find(({ id }) => id === saved.avatar)!.url}
             greeting={saved.greeting}
             suggestions={saved.suggestions}
             intro={intro}

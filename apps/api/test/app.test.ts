@@ -23,7 +23,7 @@ await writeFile(widgetFile, "/* widget */");
 
 async function setup({ model = fakeChatModel, monthlyCredits = 100 }: { model?: ChatModel; monthlyCredits?: number } = {}) {
   const ai = { embedder: fakeEmbedder, reranker: fakeReranker, chat: () => model };
-  const app = createApp({ db, ai, vectors: localVectors(db), monthlyCredits, trustProxy: true, widgetFile });
+  const app = createApp({ db, ai, vectors: localVectors(db), monthlyCredits, trustProxy: true, avatarUrl: (avatar) => `https://aset.test/${avatar}.webp`, widgetFile });
   const ws = await newWorkspace();
   const { id } = await createProject(db, ws, { name: "Toko" });
   await setAllowedOrigins(db, ws, id, [ORIGIN]);
@@ -174,6 +174,8 @@ test("konfigurasi widget tidak membocorkan instruksi pemilik", async () => {
   const res = await app.request(`/v1/projects/${id}/widget-config`, {
     headers: { authorization: `Bearer ${pk.secret}`, origin: ORIGIN },
   });
-  expect(Object.keys(await json(res)).sort()).toEqual(["accentColor", "botName", "greeting", "suggestions"]);
+  const config = await json(res);
+  expect(Object.keys(config).sort()).toEqual(["accentColor", "avatarUrl", "botName", "greeting", "suggestions"]);
+  expect(config.avatarUrl).toBe("https://aset.test/robot-1.webp");
   expect((await app.request("/widget.js")).headers.get("content-type")).toContain("javascript");
 });

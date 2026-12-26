@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { avatarUrl } from "@knobase/core/avatars";
 import { serve } from "@hono/node-server";
 import { createAi } from "@knobase/core/ai/index";
 import { createDb } from "@knobase/core/db/client";
@@ -15,6 +16,7 @@ const app = createApp({
   vectors: createVectors(env, db),
   monthlyCredits: env.MONTHLY_CREDITS,
   trustProxy: env.TRUST_PROXY,
+  avatarUrl: (id) => avatarUrl(env, id),
   widgetFile: join(import.meta.dirname, "../../../packages/widget/dist/widget.js"),
 });
 

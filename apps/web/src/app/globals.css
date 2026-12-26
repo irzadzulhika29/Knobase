@@ -222,6 +222,45 @@
     mask-image: linear-gradient(to top, transparent, black 10px);
   }
 
+  /* Isi halaman muncul halus. Kerangkanya baru terlihat bila datanya lebih dari sekejap. */
+  .app-column > main > :not(header, .page),
+  .page > :not(header),
+  .bones {
+    animation: appear 200ms ease-out var(--wait, 0ms) backwards;
+  }
+  .bones {
+    --wait: 120ms;
+    pointer-events: none;
+  }
+  .bone {
+    background: var(--color-line);
+    animation: breathe 900ms ease-in-out infinite alternate;
+  }
+  .link-pending {
+    animation: breathe 500ms ease-in-out 120ms infinite alternate;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app-column > main > :not(header, .page),
+    .page > :not(header),
+    .bone,
+    .link-pending {
+      animation: none;
+    }
+    .link-pending {
+      opacity: 0.6;
+    }
+  }
+
   .popover {
     opacity: 0;
     scale: 0.97;

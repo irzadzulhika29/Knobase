@@ -1,0 +1,1 @@
+ALTER TABLE "persona" ADD COLUMN "avatar" text DEFAULT 'robot-1' NOT NULL;

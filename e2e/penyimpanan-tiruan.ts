@@ -1,7 +1,9 @@
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 
 /** Tiruan Supabase Storage di memori, supaya unggah langsung dari browser ikut diuji tanpa layanan asli. */
 const files = new Map<string, Buffer>();
+const PUBLIC = "/storage/v1/object/public/knobase-assets/";
 const SIGNED = "/storage/v1/object/upload/sign/knobase-files/";
 
 createServer(async (req, res) => {
@@ -25,6 +27,10 @@ createServer(async (req, res) => {
     if (url.searchParams.get("token") !== "uji") return send(400, { message: "token salah" });
     files.set(path.slice(SIGNED.length), body);
     return send(200, {});
+  }
+  if (path.startsWith(PUBLIC)) {
+    res.writeHead(200, { "content-type": "image/webp" });
+    return void res.end(await readFile(`apps/web/public/${path.slice(PUBLIC.length)}`));
   }
   if (path.includes("/object/list/")) return send(200, []);
   if (req.method === "DELETE") {

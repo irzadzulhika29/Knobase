@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { type ApiKeyKind, verifyApiKey } from "@knobase/core/api-keys";
 import type { Ai } from "@knobase/core/ai/types";
+import type { AvatarId } from "@knobase/core/avatars";
 import { chat, type ChatErrorCode } from "@knobase/core/chat/engine";
 import { encodeEvents, SSE_HEADERS } from "@knobase/core/chat/sse";
 import type { Db } from "@knobase/core/db/client";
@@ -20,6 +21,7 @@ export type ApiDeps = {
   vectors: VectorStore;
   monthlyCredits: number;
   trustProxy: boolean;
+  avatarUrl: (id: AvatarId) => string;
   /** Kosong bila `widget.js` disajikan di luar aplikasi ini. */
   widgetFile?: string;
 };
@@ -123,8 +125,8 @@ export function createApp(deps: ApiDeps) {
       getPersona(db, workspaceId, projectId),
     ]);
     if (!project || !persona) return error(c, 404, "not_found", "Chatbot tidak ditemukan.");
-    const { botName, greeting, suggestions } = persona;
-    return c.json({ botName, greeting, suggestions, accentColor: project.accentColor });
+    const { botName, avatar, greeting, suggestions } = persona;
+    return c.json({ botName, avatarUrl: deps.avatarUrl(avatar), greeting, suggestions, accentColor: project.accentColor });
   });
 
   app.post(

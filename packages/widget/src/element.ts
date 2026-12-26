@@ -97,7 +97,11 @@ export class KnobaseChatElement extends HTMLElement {
     });
     const send = h("button", { class: "send", type: "submit", "aria-label": "Kirim" }, icon(...ICONS.send));
     const form = h("form", {}, input, send);
-    const dialog = h("dialog", { "aria-label": `Chat dengan ${config.botName}` }, h("header", {}, h("h2", {}, config.botName), restart, close), log, form);
+    const avatar = h("img", { src: config.avatarUrl, alt: "", width: "36", height: "36" });
+    // Website pelanggan bisa memblokir gambar dari luar. Nama bot tetap cukup sebagai kepala chat.
+    avatar.addEventListener("error", () => avatar.remove());
+    const header = h("header", {}, avatar, h("h2", {}, config.botName), restart, close);
+    const dialog = h("dialog", { "aria-label": `Chat dengan ${config.botName}` }, header, log, form);
     root.replaceChildren(dialog, launcher);
 
     const saved = storage.read(storageKey);

@@ -8,7 +8,7 @@ import { AnswerOptions } from "./answer-options";
 
 type Props = {
   projectId: string;
-  bot: { botName: string; greeting: string; suggestions: string[] };
+  bot: { botName: string; avatarUrl: string; greeting: string; suggestions: string[] };
   answers: Options;
   models: ModelOption[];
   savedModel: string;

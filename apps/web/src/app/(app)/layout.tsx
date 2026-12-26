@@ -1,24 +1,40 @@
+import { hasSessionCookie } from "@knobase/core/auth";
 import { listProjects } from "@knobase/core/projects";
 import { getUsage } from "@knobase/core/quota";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { cache, type ReactNode, Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { Sidebar } from "@/components/sidebar";
-import { TopBar } from "@/components/topbar";
+import { SidebarBones } from "@/components/sidebar-nav";
+import { TopBar, TopBarBones } from "@/components/topbar";
 import { services } from "@/lib/server";
 import { requireWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { robots: { index: false } };
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
+const loadSidebar = cache(async () => {
   const { db, env } = services();
-  const { workspaceId, userName, email } = await requireWorkspace();
+  const { workspaceId } = await requireWorkspace();
   const [projects, usage] = await Promise.all([
     listProjects(db, workspaceId),
     getUsage(db, workspaceId, { limit: env.MONTHLY_CREDITS }),
   ]);
-  const sidebar = <Sidebar projects={projects.map(({ id, name }) => ({ id, name }))} usage={usage} />;
+  return { projects: projects.map(({ id, name }) => ({ id, name })), usage };
+});
+
+const AppSidebar = async () => <Sidebar {...await loadSidebar()} />;
+
+async function AppTopBar() {
+  const [{ userName, email }, data] = await Promise.all([requireWorkspace(), loadSidebar()]);
+  return <TopBar name={userName} email={email} sidebar={<Sidebar {...data} />} />;
+}
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  // Hanya membaca cookie, jadi yang belum masuk dialihkan sebelum kerangka tampil. Sesinya diperiksa di setiap bagian yang membaca data.
+  if (!hasSessionCookie(await headers())) redirect("/masuk");
 
   return (
     <div className="app-shell min-h-dvh p-3 sm:p-4 lg:p-6">
@@ -36,10 +52,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               <Logo />
             </Link>
           </div>
-          {sidebar}
+          <Suspense fallback={<SidebarBones />}>
+            <AppSidebar />
+          </Suspense>
         </aside>
         <div className="app-column flex min-w-0 grow flex-col gap-6">
-          <TopBar name={userName} email={email} sidebar={sidebar} />
+          <Suspense fallback={<TopBarBones />}>
+            <AppTopBar />
+          </Suspense>
           <main id="konten" tabIndex={-1} className="flex min-w-0 flex-col gap-6 outline-none">
             {children}
           </main>

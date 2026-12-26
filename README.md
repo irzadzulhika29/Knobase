@@ -28,7 +28,8 @@ Tanpa API key, semuanya berjalan dalam **mode simulasi**: pencarian mencocokkan 
 | Potongan teks dan vektornya | Pinecone, satu namespace per project | `PINECONE_API_KEY` |
 | Pembuatan vektor (BAAI/bge-m3) | Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
 | Akun, project, dan riwayat chat | Supabase Postgres, Session pooler port 5432 | `DATABASE_URL` |
-| File asli | Supabase Storage, bucket privat | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
+| File asli | Supabase Storage, bucket privat `knobase-files` | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
+| Gambar avatar bot | Supabase Storage, bucket publik `knobase-assets` | Sama seperti di atas |
 | Email verifikasi dan lupa kata sandi | Resend | `RESEND_API_KEY`, `EMAIL_FROM` |
 | Jawaban | Sumopod, atau langsung ke Claude, OpenAI, dan Gemini | `SUMOPOD_API_KEY`, atau `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
 
@@ -37,7 +38,7 @@ Isi `.env`, lalu jalankan sekali:
 ```sh
 npm run setup                          # menambahkan variabel yang belum ada di .env
 npm run pinecone:setup                 # membuat index; jangan membuatnya lewat form di konsol
-npm run supabase:setup                 # membuat bucket privat
+npm run supabase:setup                 # membuat kedua bucket dan mengunggah avatar
 npm run db:migrate                     # membuat tabel di DATABASE_URL
 ```
 

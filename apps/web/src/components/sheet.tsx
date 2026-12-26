@@ -3,24 +3,37 @@ import type { ReactNode } from "react";
 import { Card } from "./card";
 import { ArrowLeft, Search } from "./icons";
 
-type HeaderProps = { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } };
+type HeaderProps = { title: string; description?: ReactNode; actions?: ReactNode; back?: { href?: string; label: string } };
 
 /** Judul besar di kiri, aksi utama di kanan. */
 export function PageHeader({ title, description, actions, back }: HeaderProps) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-1">
       <div className="min-w-0">
-        {back && (
-          <Link href={back.href} className="mb-1 inline-flex h-9 items-center gap-2 rounded-lg text-sm font-semibold text-accent-deep">
-            <ArrowLeft className="size-[18px]" aria-hidden="true" />
-            {back.label}
-          </Link>
-        )}
+        {back && <BackLink {...back} />}
         <h1 className="font-display text-[28px] leading-tight font-bold tracking-[-0.02em] wrap-anywhere sm:text-[34px]">{title}</h1>
         {description && <p className="mt-1 max-w-[65ch] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">{actions}</div>}
     </header>
+  );
+}
+
+/** Tanpa `href`, misalnya di kerangka halaman, tampil sama tetapi belum bisa diklik. */
+function BackLink({ href, label }: { href?: string; label: string }) {
+  const className = "mb-1 inline-flex h-9 items-center gap-2 rounded-lg text-sm font-semibold text-accent-deep";
+  const content = (
+    <>
+      <ArrowLeft className="size-[18px]" aria-hidden="true" />
+      {label}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <span className={className}>{content}</span>
   );
 }
 

@@ -10,6 +10,8 @@ const config: NextConfig = {
   transpilePackages: ["@knobase/core", "@knobase/api"],
   serverExternalPackages: ["pg", "pg-boss", "mammoth", "jszip", "unpdf"],
   poweredByHeader: false,
+  // Halaman yang baru dibuka tampil langsung saat dikunjungi lagi. Setiap penyimpanan mengosongkannya lebih dulu.
+  experimental: { staleTimes: { dynamic: 30 } },
   agentRules: false,
   headers: async () => [
     {

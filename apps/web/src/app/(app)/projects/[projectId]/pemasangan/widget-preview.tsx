@@ -1,9 +1,10 @@
 "use client";
 import { readableOn } from "@knobase/core/color";
 import { type CSSProperties, useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { MessageCircle, Send, X } from "@/components/icons";
 
-export type PreviewBot = { botName: string; greeting: string; suggestions: string[] };
+export type PreviewBot = { botName: string; avatarUrl: string; greeting: string; suggestions: string[] };
 
 /** Tiruan kecil widget di pojok halaman contoh. Widget aslinya butuh domain dan key yang sudah terdaftar. */
 export function WidgetPreview({ color, bot }: { color: string; bot: PreviewBot }) {
@@ -38,7 +39,10 @@ export function WidgetPreview({ color, bot }: { color: string; bot: PreviewBot }
           aria-label={`Contoh chat dengan ${bot.botName}`}
           className="absolute right-4 bottom-[84px] flex h-[310px] w-[min(270px,calc(100%-2rem))] flex-col overflow-clip rounded-2xl bg-surface text-[13px] shadow-float transition-[opacity,translate] duration-150 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
         >
-          <p className="truncate bg-(--w) px-4 py-3 text-sm font-semibold text-(--on-w)">{bot.botName}</p>
+          <p className="flex items-center gap-2.5 bg-(--w) px-3 py-2 text-sm font-semibold text-(--on-w)">
+            <Avatar src={bot.avatarUrl} className="size-7" />
+            <span className="truncate">{bot.botName}</span>
+          </p>
           <div className="min-h-0 flex-1 space-y-2.5 overflow-hidden p-3">
             <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-wash px-3 py-2 wrap-anywhere">{bot.greeting}</p>
             {bot.suggestions.slice(0, 2).map((question) => (

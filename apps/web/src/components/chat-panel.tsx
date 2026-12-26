@@ -4,6 +4,7 @@ import { decodeEvents } from "@knobase/core/chat/sse";
 import type { MessageSource } from "@knobase/core/db/schema/index";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type KeyboardEvent, type ReactNode, type UIEvent, useEffect, useRef, useState } from "react";
+import { Avatar } from "./avatar";
 import { BotBubble, UnansweredNote, UserBubble } from "./bubble";
 import { IconButton } from "./button";
 import { ArrowUp, RotateCcw, Square } from "./icons";
@@ -15,6 +16,7 @@ type Turn = { role: "user" | "assistant"; text: string; sources?: MessageSource[
 type Props = {
   projectId: string;
   botName: string;
+  avatarUrl: string;
   greeting: string;
   suggestions: string[];
   modelId?: string;
@@ -29,7 +31,7 @@ type Props = {
 /** Lebar baca percakapan; panelnya sendiri boleh selebar halaman. */
 const column = "mx-auto w-full max-w-[860px]";
 
-export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, note, intro, tools, className = "" }: Props) {
+export function ChatPanel({ projectId, botName, avatarUrl, greeting, suggestions, modelId, note, intro, tools, className = "" }: Props) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [conversationId, setConversationId] = useState<string>();
@@ -125,7 +127,10 @@ export function ChatPanel({ projectId, botName, greeting, suggestions, modelId, 
   return (
     <section aria-label={`Percakapan uji dengan ${botName}`} className={`flex min-h-0 flex-col overflow-clip rounded-card bg-surface shadow-card ${className}`}>
       <header className="flex items-center justify-between gap-2 border-b border-line py-2.5 pr-3 pl-5">
-        <h2 className="min-w-0 truncate font-display text-lg font-bold">{botName}</h2>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar src={avatarUrl} className="size-9" />
+          <h2 className="min-w-0 truncate font-display text-lg font-bold">{botName}</h2>
+        </div>
         <IconButton icon={RotateCcw} label="Mulai percakapan baru" onClick={reset} disabled={turns.length === 0} />
       </header>
       {note}

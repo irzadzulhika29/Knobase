@@ -76,12 +76,12 @@ Jangan kirim `temperature` ke model Claude generasi ini, karena nilai non-defaul
 
 ### Persona (diatur di dashboard)
 
-Nama bot, peran dan instruksi bebas, gaya bahasa, bahasa jawaban, panjang jawaban, sapaan awal, contoh pertanyaan, kalimat "tidak tahu", dan kontak. Ada playground di sebelahnya untuk langsung mencoba.
+Avatar, nama bot, peran dan instruksi bebas, gaya bahasa, bahasa jawaban, panjang jawaban, sapaan awal, contoh pertanyaan, kalimat "tidak tahu", dan kontak. Ada playground di sebelahnya untuk langsung mencoba.
 
 ### Endpoint per project
 
 - `POST /v1/projects/{id}/chat` dengan `{ message, conversationId?, stream? }`. Balasannya SSE (`delta`, `sources`, `done`, `error`) atau JSON.
-- `GET /v1/projects/{id}/widget-config` untuk nama, warna, dan sapaan.
+- `GET /v1/projects/{id}/widget-config` untuk nama, avatar, warna, dan sapaan.
 - `pk_` untuk browser: terlihat publik, dibatasi domain, rate limit, dan batas harian.
 - `sk_` untuk server: disimpan sebagai hash dan hanya tampil sekali.
 
@@ -96,10 +96,11 @@ import { KnobaseChat } from "@knobase/widget/react";
 <KnobaseChat projectId="..." publishableKey="pk_..." />
 ```
 
-Halaman **API & Pemasangan** punya dua jalur yang boleh dipakai bersamaan:
+Halaman **API & Pemasangan** punya empat jalur. Dua yang pertama sudah jalan dan boleh dipakai bersamaan:
 
 - **Widget siap pakai**: daftarkan domain, salin satu baris kode, lalu buka websitenya. Ada pratinjau popup di kanan bawah dan varian kode untuk Next.js dan Google Tag Manager.
 - **Ngoding sendiri**: endpoint, key rahasia, dokumentasi, dan perintah untuk AI agent. Dokumentasi dan perintahnya berasal dari satu file (`apps/web/src/lib/api-docs.ts`). Perintah itu hanya menyebut variabel `KNOBASE_SECRET_KEY`, tidak pernah memuat nilainya.
+- **WhatsApp** dan **Instagram**: halaman "segera hadir" dengan ilustrasi, sampai fase 5 dan 6 dikerjakan.
 
 ### WhatsApp dan Instagram
 
@@ -158,7 +159,9 @@ Bentuk dashboard mengikuti gambar acuan "TaskFlow" dari pemilik project (kartu p
 - **Playground:** ruang chat selebar halaman dan pas setinggi layar; yang menggulir hanya isi percakapannya. Hasil jawaban (sumber, panjang, gaya, bahasa) diatur dari tombol di dalam kotak ketik dan langsung tersimpan. Model yang dipilih di sini hanya untuk mencoba: tidak disimpan, dan layar menyebut model mana yang dipakai pelanggan.
 - **Model AI:** diatur di Persona dan disimpan di `project.chat_model` bersama tombol Simpan. Widget dan API selalu membaca nilai itu; permintaan dari luar tidak bisa memilih model sendiri.
 - **Ringkasan:** pertanyaan yang tidak terjawab paling menonjol dan dirinci per project, karena hanya itu yang bisa langsung ditindaklanjuti. Kartu pemasangan menyebut project yang filenya siap tetapi belum terpasang, dan hilang bila semuanya sudah.
-- **Channel:** tidak punya halaman sendiri. Status widget ada di API & Pemasangan, dan WhatsApp serta Instagram disebut di sana sampai siap.
+- **Channel:** tidak punya menu sendiri. Status widget, WhatsApp, dan Instagram ada di API & Pemasangan.
+- **Avatar bot:** tiga robot bawaan (`packages/core/src/avatars.ts`), pilihannya disimpan di `persona.avatar`. Gambarnya ada di `apps/web/public/avatar` dan disalin ke bucket publik `knobase-assets` oleh `npm run supabase:setup`; tanpa Supabase, server web yang menyajikannya. File pelanggan tetap di bucket privat. Bila website pelanggan memblokir gambarnya, widget cukup menampilkan nama bot.
+- **Memuat halaman:** setiap halaman dashboard punya `loading.tsx` dengan judul asli dan kerangka seukuran isinya, tanpa tombol. Kerangka baru terlihat setelah 120 md supaya halaman yang cepat tidak berkedip. Halaman yang baru dibuka disimpan browser 30 detik, dan dikosongkan setiap kali ada yang disimpan.
 - **Menu akun:** Pengaturan, Bantuan, dan Keluar ada di menu kanan atas. Di layar kecil juga ada di laci menu.
 - **Menggulir:** header dan sidebar tetap di tempat, dan isi halaman menghilang di garis bawah header. Scrollbar tipis tanpa jalur.
 - **Layar kecil:** ilustrasi masuk disembunyikan, sidebar menjadi laci, dan tabel menjadi daftar kartu.

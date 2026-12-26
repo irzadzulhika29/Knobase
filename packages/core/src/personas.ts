@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { AVATAR_IDS } from "./avatars.ts";
 import type { Db, Tx } from "./db/client.ts";
 import { persona } from "./db/schema/index.ts";
 import { isUuid, UserError } from "./errors.ts";
@@ -15,6 +16,7 @@ const text = (label: string, max: number, min = 0) =>
 
 export const personaInput = z.object({
   botName: text("Nama bot", 60, 1),
+  avatar: z.enum(AVATAR_IDS, "Pilih salah satu avatar yang tersedia."),
   instructions: text("Peran dan instruksi", 4000),
   tone: z.enum(["ramah", "formal", "santai"]),
   answerLength: z.enum(["ringkas", "sedang", "lengkap"]),

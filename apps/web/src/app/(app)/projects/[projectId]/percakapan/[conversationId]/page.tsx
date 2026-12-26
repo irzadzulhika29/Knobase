@@ -7,14 +7,17 @@ import { Sheet, SheetBody } from "@/components/sheet";
 import { Sources } from "@/components/sources";
 import { formatDateTime } from "@/lib/format";
 import { services } from "@/lib/server";
-import { requireProject } from "@/lib/session";
+import { requireProject, requireWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Isi percakapan" };
 
 export default async function ConversationPage({ params }: PageProps<"/projects/[projectId]/percakapan/[conversationId]">) {
   const { projectId, conversationId } = await params;
-  const { workspaceId, project } = await requireProject(projectId);
-  const messages = await getConversationMessages(services().db, workspaceId, project.id, conversationId);
+  const { workspaceId } = await requireWorkspace();
+  const [{ project }, messages] = await Promise.all([
+    requireProject(projectId),
+    getConversationMessages(services().db, workspaceId, projectId, conversationId),
+  ]);
   if (messages.length === 0) notFound();
 
   return (

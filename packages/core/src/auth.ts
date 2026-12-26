@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { getSessionCookie } from "better-auth/cookies";
 import { asc, eq, sql } from "drizzle-orm";
 import type { Db, Tx } from "./db/client.ts";
 import * as schema from "./db/schema/index.ts";
@@ -39,6 +40,9 @@ export async function ensureWorkspace(db: Db, userId: string): Promise<string> {
     return id;
   });
 }
+
+/** Hanya melihat ada tidaknya cookie, tanpa database. Bukan bukti bahwa sesinya masih berlaku. */
+export const hasSessionCookie = (headers: Headers): boolean => getSessionCookie(headers) !== null;
 
 export async function getWorkspaceName(db: Db, workspaceId: string): Promise<string> {
   const [row] = await db.select({ name: schema.organization.name }).from(schema.organization).where(eq(schema.organization.id, workspaceId));

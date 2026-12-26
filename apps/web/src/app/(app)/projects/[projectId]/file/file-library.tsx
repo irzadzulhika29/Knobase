@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button, IconButton } from "@/components/button";
 import { Dialog } from "@/components/dialog";
@@ -26,6 +27,8 @@ const asJson = (method: string, value: unknown): RequestInit => ({
   body: JSON.stringify(value),
 });
 
+const statusOf = (files: FileRow[]) => files.map((file) => file.id + file.status).join();
+
 /** Lewat server kita sendiri. */
 function uploadThroughServer(endpoint: string, file: File): Promise<Response> {
   const body = new FormData();
@@ -47,7 +50,9 @@ async function uploadDirectly(endpoint: string, file: File): Promise<Response> {
 type Props = { projectId: string; initial: FileRow[]; direct: boolean };
 
 export function FileLibrary({ projectId, initial, direct }: Props) {
+  const router = useRouter();
   const [files, setFiles] = useState(initial);
+  const shownStatus = useRef(statusOf(initial));
   const [sending, setSending] = useState<Sending[]>([]);
   const [problems, setProblems] = useState<Problem[]>([]);
   const [query, setQuery] = useState("");
@@ -68,8 +73,12 @@ export function FileLibrary({ projectId, initial, direct }: Props) {
     if (!response?.ok) return;
     const { documents } = (await response.json()) as { documents: FileRow[] };
     // Balasan lama yang datang terlambat tidak boleh menimpa yang lebih baru.
-    if (turn === latest.current) setFiles(documents);
-  }, [endpoint]);
+    if (turn !== latest.current) return;
+    setFiles(documents);
+    // Halaman lain, misalnya Ringkasan, masih tersimpan di browser dengan daftar yang lama.
+    if (statusOf(documents) !== shownStatus.current) router.refresh();
+    shownStatus.current = statusOf(documents);
+  }, [endpoint, router]);
 
   const working = files.some((file) => file.status === "queued" || file.status === "processing");
   useEffect(() => {
@@ -133,7 +142,7 @@ export function FileLibrary({ projectId, initial, direct }: Props) {
   );
 
   return (
-    <div {...drop} className="relative flex flex-col gap-6">
+    <div {...drop} className="page relative flex flex-col gap-6">
       <input
         ref={picker}
         type="file"

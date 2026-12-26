@@ -3,7 +3,7 @@ import { encodeEvents } from "@knobase/core/chat/sse";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../src/index.ts";
 
-const CONFIG = { botName: "Sari", greeting: "Halo!", suggestions: ["Jam buka?"], accentColor: "#26368B" };
+const CONFIG = { botName: "Sari", avatarUrl: "https://aset.test/robot-2.webp", greeting: "Halo!", suggestions: ["Jam buka?"], accentColor: "#26368B" };
 const ANSWER: ChatEvent[] = [
   { type: "delta", text: "Buka **07.00** [1]" },
   { type: "sources", sources: [{ n: 1, documentName: "faq.md", heading: null, page: null }] },
@@ -177,4 +177,12 @@ it("tidak menampilkan tombol bila domain belum diizinkan", async () => {
   await vi.waitUntil(() => log.mock.calls.length > 0);
   expect(element.shadowRoot).toBeNull();
   expect(log.mock.calls[0]![0]).toContain("Domain ini belum diizinkan");
+});
+
+it("menampilkan avatar di kepala chat, dan tetap menampilkan nama bila gambarnya diblokir", async () => {
+  const { $ } = await mount();
+  expect($<HTMLImageElement>("header img").src).toBe(CONFIG.avatarUrl);
+  $("header img").dispatchEvent(new Event("error"));
+  expect($("header img")).toBeNull();
+  expect($("header h2").textContent).toBe("Sari");
 });

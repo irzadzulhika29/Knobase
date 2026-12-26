@@ -1,7 +1,7 @@
 import type { ChatEvent } from "@knobase/core/chat/engine";
 import { decodeEvents } from "@knobase/core/chat/sse";
 
-export type WidgetConfig = { botName: string; greeting: string; suggestions: string[]; accentColor: string };
+export type WidgetConfig = { botName: string; avatarUrl: string; greeting: string; suggestions: string[]; accentColor: string };
 
 export class ApiError extends Error {
   readonly code: string;

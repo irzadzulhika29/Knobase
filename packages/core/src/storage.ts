@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { StorageClient } from "@supabase/storage-js";
+import { ASSETS_BUCKET, type AvatarId } from "./avatars.ts";
 import type { Env } from "./env.ts";
 import { MAX_FILE_BYTES } from "./limits.ts";
 
@@ -81,17 +82,32 @@ export function createSupabaseStore(options: SupabaseStorageOptions): FileStore 
   };
 }
 
+/** Hanya bucket gambar avatar yang boleh publik. */
+const BUCKETS = {
+  [STORAGE_BUCKET]: { public: false, fileSizeLimit: MAX_FILE_BYTES },
+  [ASSETS_BUCKET]: { public: true, fileSizeLimit: 1024 * 1024, allowedMimeTypes: ["image/webp"] },
+};
+
 /** Bucket yang sudah ada hanya diperiksa, tidak diubah. */
-export async function ensureBucket(options: SupabaseStorageOptions): Promise<"dibuat" | "sudah ada"> {
+export async function ensureBucket(options: SupabaseStorageOptions, name: keyof typeof BUCKETS): Promise<"dibuat" | "sudah ada"> {
   const client = storageClient(options);
-  const { data, error } = await client.getBucket(STORAGE_BUCKET);
+  const wanted = BUCKETS[name];
+  const { data, error } = await client.getBucket(name);
   if (data) {
-    if (data.public) throw new Error(`Bucket "${STORAGE_BUCKET}" bersifat publik. Ubah menjadi privat di dashboard Supabase.`);
+    if (data.public !== wanted.public) {
+      const [now, target] = data.public ? ["publik", "privat"] : ["privat", "publik"];
+      throw new Error(`Bucket "${name}" bersifat ${now}. Ubah menjadi ${target} di dashboard Supabase.`);
+    }
     return "sudah ada";
   }
   if (!/not found/i.test(error.message)) check("cek bucket", error);
-  check("buat bucket", (await client.createBucket(STORAGE_BUCKET, { public: false, fileSizeLimit: MAX_FILE_BYTES })).error);
+  check("buat bucket", (await client.createBucket(name, wanted)).error);
   return "dibuat";
+}
+
+export async function publishAvatar(options: SupabaseStorageOptions, id: AvatarId, image: Uint8Array): Promise<void> {
+  const bucket = storageClient(options).from(ASSETS_BUCKET);
+  check("avatar", (await bucket.upload(`avatar/${id}.webp`, image, { contentType: "image/webp", cacheControl: "86400", upsert: true })).error);
 }
 
 type StoreEnv = Pick<Env, "STORAGE_DIR" | "SUPABASE_URL" | "SUPABASE_SECRET_KEY">;

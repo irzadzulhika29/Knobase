@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { afterAll, beforeEach, expect, test } from "vitest";
-import { createSupabaseStore, ensureBucket } from "../src/storage.ts";
+import { ASSETS_BUCKET } from "../src/avatars.ts";
+import { createSupabaseStore, ensureBucket, publishAvatar, STORAGE_BUCKET } from "../src/storage.ts";
 
 /** Tiruan kecil Supabase Storage. */
 const files = new Map<string, Buffer>();
@@ -81,11 +82,20 @@ test("gangguan dilempar supaya job mencoba lagi, bukan dianggap berhasil", async
 });
 
 test("bucket dibuat privat dengan batas 20 MB, dan bucket publik ditolak", async () => {
-  expect(await ensureBucket(options)).toBe("dibuat");
+  expect(await ensureBucket(options, STORAGE_BUCKET)).toBe("dibuat");
   expect(bucket).toMatchObject({ public: false, file_size_limit: 20 * 1024 * 1024 });
-  expect(await ensureBucket(options)).toBe("sudah ada");
+  expect(await ensureBucket(options, STORAGE_BUCKET)).toBe("sudah ada");
   bucket!.public = true;
-  await expect(ensureBucket(options)).rejects.toThrow("publik");
+  await expect(ensureBucket(options, STORAGE_BUCKET)).rejects.toThrow("bersifat publik");
+});
+
+test("bucket avatar publik, hanya menerima WebP, dan terpisah dari file pengguna", async () => {
+  expect(await ensureBucket(options, ASSETS_BUCKET)).toBe("dibuat");
+  expect(bucket).toMatchObject({ id: "knobase-assets", public: true, allowed_mime_types: ["image/webp"] });
+  await publishAvatar(options, "robot-2", bytes);
+  expect([...files.keys()]).toEqual(["/object/knobase-assets/avatar/robot-2.webp"]);
+  bucket!.public = false;
+  await expect(ensureBucket(options, ASSETS_BUCKET)).rejects.toThrow("bersifat privat");
 });
 
 test("alamat unggah hanya berlaku untuk satu file dan tidak membawa key rahasia", async () => {

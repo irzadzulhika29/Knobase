@@ -9,16 +9,20 @@ import { EmptyState, Sheet } from "@/components/sheet";
 import { channelName } from "@/lib/channels";
 import { formatDateTime } from "@/lib/format";
 import { services } from "@/lib/server";
-import { requireProject } from "@/lib/session";
+import { requireProject, requireWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Percakapan" };
 
 export default async function ConversationsPage({ params, searchParams }: PageProps<"/projects/[projectId]/percakapan">) {
-  const { workspaceId, project } = await requireProject((await params).projectId);
+  const { projectId } = await params;
+  const { workspaceId } = await requireWorkspace();
   const { tampil, hal } = await searchParams;
   const unansweredOnly = tampil === "tidak-terjawab";
   const page = Math.min(1000, Math.max(1, Number.parseInt(String(hal), 10) || 1));
-  const { rows, hasMore } = await listConversations(services().db, workspaceId, project.id, { page, unansweredOnly });
+  const [{ project }, { rows, hasMore }] = await Promise.all([
+    requireProject(projectId),
+    listConversations(services().db, workspaceId, projectId, { page, unansweredOnly }),
+  ]);
   const base = `/projects/${project.id}/percakapan`;
   const link = (target: number, only = unansweredOnly) => {
     const query = new URLSearchParams();

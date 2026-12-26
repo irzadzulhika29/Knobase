@@ -7,6 +7,7 @@ import { IconButton } from "./button";
 import { ChevronDown, CircleHelp, LogOut, MenuIcon, Search, Settings, X } from "./icons";
 import { Logo } from "./logo";
 import { Menu, MenuButton, MenuLink } from "./menu";
+import { Bone, Bones } from "./skeleton";
 
 const initials = (name: string) =>
   name
@@ -48,6 +49,18 @@ function ProjectSearch({ live }: { live: boolean }) {
   );
 }
 
+const barClass =
+  "sticky top-3 z-30 flex h-[68px] shrink-0 items-center gap-2 rounded-full bg-surface/75 px-2.5 shadow-card sm:top-4 sm:gap-3 lg:top-6";
+
+export const TopBarBones = () => (
+  <div className={barClass}>
+    <Bones className="flex grow items-center justify-between gap-3">
+      <Bone className="h-12 max-w-[470px] grow rounded-full!" />
+      <Bone className="size-11 shrink-0 rounded-full!" />
+    </Bones>
+  </div>
+);
+
 export function TopBar({ name, email, sidebar }: { name: string; email: string; sidebar: ReactNode }) {
   const pathname = usePathname();
   const signOut = useSignOut();
@@ -58,7 +71,7 @@ export function TopBar({ name, email, sidebar }: { name: string; email: string; 
   useEffect(() => drawer.current?.close(), [pathname]);
 
   return (
-    <header data-sticky className="sticky top-3 z-30 flex h-[68px] shrink-0 items-center gap-2 rounded-full bg-surface/75 px-2.5 shadow-card sm:top-4 sm:gap-3 lg:top-6">
+    <header data-sticky className={barClass}>
       <IconButton icon={MenuIcon} label="Buka menu" onClick={() => drawer.current?.showModal()} className="rounded-full! lg:hidden" />
       <ProjectSearch key={onList ? "daftar" : "lain"} live={onList} />
       <Menu

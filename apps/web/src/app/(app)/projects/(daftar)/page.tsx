@@ -3,7 +3,7 @@ import { listProjects } from "@knobase/core/projects";
 import type { Metadata } from "next";
 import { services } from "@/lib/server";
 import { requireWorkspace } from "@/lib/session";
-import { ProjectList } from "./project-list";
+import { ProjectList } from "../project-list";
 
 export const metadata: Metadata = { title: "Semua project" };
 

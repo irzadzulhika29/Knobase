@@ -44,16 +44,25 @@ async function mailedLink(to: string, subject: string): Promise<string> {
   return /https?:\S+/.exec(find()!.text)![0];
 }
 
-async function expectAccessible(page: Page) {
+async function expectAccessible(page: Page, ...skip: string[]) {
   // Next mengosongkan judul 10-30 md saat memperbarui halaman. Judul tetap wajib ada, tetapi dicek dengan menunggu.
   await expect.soft(page).toHaveTitle(/\S/);
   // Dropdown memudar masuk, dan warna di tengah gerakan bukan warna sebenarnya.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
+  // Kerangka berdenyut tanpa akhir, jadi ditunggu sampai hilang lebih dulu.
+  await expect(page.locator(".bones")).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   // Aturan kontras WCAG 1.4.3 tidak berlaku untuk nama merek.
   const axe = new AxeBuilder({ page })
     .exclude("[data-logotype]")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .disableRules("document-title");
+    .disableRules(["document-title", ...skip]);
   const { violations } = await axe.analyze();
   const found = violations.flatMap((v) =>
     v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 200)} (${[...n.any, ...n.all, ...n.none].map((c) => c.message).join("; ")})`),
@@ -97,13 +106,18 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
   await test.step("persona berlaku di playground", async () => {
     await page.goto(`${project}/persona`);
     await page.getByRole("button", { name: "Model AI: Claude Haiku 5.5" }).click();
-    await expectAccessible(page);
+    // Baris di tepi daftar yang bisa digulir terpotong separuh, dan axe menghitungnya terlalu kecil.
+    await expectAccessible(page, "target-size");
     await page.getByRole("button", { name: "Model lain" }).click();
-    await expectAccessible(page);
+    await expectAccessible(page, "target-size");
     await page.getByRole("button", { name: /^Qwen3\.8 Flash/ }).click();
     const picker = page.getByRole("button", { name: "Model AI: Qwen3.8 Flash" });
     await expect(picker).toBeVisible();
     await expect(page.getByText("Ada perubahan yang belum disimpan")).toBeVisible();
+    const avatar = page.getByRole("radio", { name: "Robot headset" });
+    await expect(page.getByRole("radio", { name: "Robot antena" })).toBeChecked();
+    await page.getByRole("radio", { name: "Robot antena" }).press("ArrowRight");
+    await expect(avatar).toBeChecked();
     await page.getByLabel("Nama bot").fill("Sari");
     await page.getByLabel("Kalimat saat tidak tahu").fill("Waduh, Sari belum tahu soal itu.");
     await page.getByRole("button", { name: "Simpan" }).click();
@@ -111,6 +125,22 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     await expectAccessible(page);
     await page.reload();
     await expect(picker).toBeVisible();
+    await expect(avatar).toBeChecked();
+
+    // Halaman yang baru dibuka tersimpan 30 detik di browser, tetapi tidak boleh menampilkan isi sebelum disimpan.
+    const menu = page.getByRole("navigation", { name: "Menu project" }).filter({ visible: true });
+    await menu.getByRole("link", { name: "Playground" }).click();
+    await expect(page.getByRole("heading", { name: "Sari" })).toBeVisible();
+    await menu.getByRole("link", { name: "Persona" }).click();
+    await page.getByLabel("Nama bot").fill("Sari Baru");
+    await page.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByText("Semua perubahan tersimpan")).toBeVisible();
+    await menu.getByRole("link", { name: "Playground" }).click();
+    await expect(page.getByRole("heading", { name: "Sari Baru" })).toBeVisible();
+    await menu.getByRole("link", { name: "Persona" }).click();
+    await page.getByLabel("Nama bot").fill("Sari");
+    await page.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByText("Semua perubahan tersimpan")).toBeVisible();
 
     await page.goto(`${project}/playground`);
     const input = page.getByLabel("Tulis pertanyaan");
@@ -207,6 +237,9 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
     const launcher = site.getByRole("button", { name: "Buka chat dengan Sari" });
     await expect(launcher).toHaveCSS("border-top-width", "0px");
     await launcher.click();
+    const avatar = site.getByRole("dialog").locator("header img");
+    await expect(avatar).toHaveAttribute("src", /\/avatar\/robot-2\.webp$/);
+    await expect.poll(() => avatar.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(256);
     await expectAccessible(site);
     const input = site.getByLabel("Tulis pesan");
     await expect(input).toBeFocused();
@@ -277,6 +310,41 @@ test("dari daftar sampai chat di website pelanggan", async ({ page, context }) =
       await page.goto(path);
       await expectAccessible(page);
     }
+  });
+
+  await test.step("WhatsApp dan Instagram ditandai segera hadir, dan keempat jalur muat di HP", async () => {
+    await page.goto(`${project}/pemasangan`);
+    const paths = page.getByRole("navigation", { name: "Cara memakai chatbot" });
+    for (const name of ["WhatsApp", "Instagram"]) {
+      await paths.getByRole("link", { name }).click();
+      await expect(page.getByRole("heading", { name: `${name} segera hadir` })).toBeVisible();
+      await expect(paths.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+      await expectAccessible(page);
+    }
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole("link", { name: "Pasang di website dulu" }).click();
+    await expect(page.getByText("Widget sudah terpasang")).toBeVisible();
+  });
+
+  await test.step("menu langsung menampilkan kerangka selama data dibaca", async () => {
+    // Memperlambat hanya isi halaman, bukan prapemuatan kerangkanya.
+    await page.route("**/*_rsc=*", async (route) => {
+      if (!route.request().headers()["next-router-prefetch"]) await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    await page.goto("/ringkasan");
+    await expect(page.locator(".bones")).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    const started = Date.now();
+    await page.getByRole("link", { name: "Pemakaian", exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pemakaian");
+    await expect(page.getByRole("main").getByText("Memuat")).toBeAttached();
+    expect(Date.now() - started).toBeLessThan(1200);
+    await expect(page.getByText("kredit terpakai bulan ini")).toBeVisible();
+    await expect(page.locator(".bones")).toHaveCount(0);
+    await page.unroute("**/*_rsc=*");
   });
 
   await test.step("contoh kode di dokumentasi API jalan apa adanya, dan perintah AI tidak memuat key", async () => {

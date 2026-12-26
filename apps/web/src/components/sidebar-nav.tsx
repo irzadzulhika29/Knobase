@@ -18,6 +18,8 @@ import {
   Settings,
 } from "./icons";
 import { Menu, MenuLink } from "./menu";
+import { PendingLabel } from "./pending-label";
+import { Bone, Bones } from "./skeleton";
 
 type Item = [path: string, label: string, icon: IconType];
 
@@ -45,7 +47,7 @@ const NavItem = ({ href, label, icon: Icon, active }: { href: string; label: str
   <li>
     <Link href={href} aria-current={active ? "page" : undefined} className={itemClass}>
       <Icon className="size-5 shrink-0" aria-hidden="true" />
-      {label}
+      <PendingLabel>{label}</PendingLabel>
     </Link>
   </li>
 );
@@ -94,6 +96,31 @@ export function SidebarNav({ projects }: { projects: { id: string; name: string 
         </div>
       )}
     </>
+  );
+}
+
+const ItemBones = ({ count }: { count: number }) =>
+  Array.from({ length: count }, (_, index) => (
+    <div key={index} className="flex h-11 items-center gap-3 px-3.5">
+      <Bone className="size-5" />
+      <Bone className={`h-4 ${index % 2 ? "w-28" : "w-20"}`} />
+    </div>
+  ));
+
+export function SidebarBones() {
+  const inProject = Boolean(useParams<{ projectId?: string }>().projectId);
+  return (
+    <Bones className="flex grow flex-col px-4 pb-4">
+      <div className="space-y-1">
+        <ItemBones count={WORKSPACE_MENU.length} />
+      </div>
+      {inProject && (
+        <div className="mt-4 space-y-1 border-t border-line pt-4">
+          <ItemBones count={PROJECT_MENU.length + 1} />
+        </div>
+      )}
+      <Bone className="mx-3.5 mt-auto mb-2.5 h-8" />
+    </Bones>
   );
 }
 
